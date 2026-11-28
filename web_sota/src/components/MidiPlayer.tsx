@@ -39,19 +39,31 @@ export default function MidiPlayer() {
 
     if (!viewportRef.current || apiRef.current) return;
 
+    // Score glyphs are drawn by alphaTab (not CSS), so pick colors for the active theme.
+    const light = document.documentElement.classList.contains("light");
+    const score = light
+      ? {
+          staffLineColor: "#71717a",
+          barSeparatorColor: "#52525b",
+          mainGlyphColor: "#18181b",
+          secondaryGlyphColor: "#52525b",
+          scoreInfoColor: "#27272a",
+        }
+      : {
+          staffLineColor: "#52525b",
+          barSeparatorColor: "#a1a1aa",
+          mainGlyphColor: "#e4e4e7",
+          secondaryGlyphColor: "#a1a1aa",
+          scoreInfoColor: "#d4d4d8",
+        };
+
     const at = new AlphaTabApi(wrapperRef.current ?? viewportRef.current, {
       core: { scriptFile: null, tex: true },
       display: {
         layoutMode: "page",
         staveProfile: "Score",
         scale: 0.85,
-        resources: {
-          staffLineColor: "#52525b",
-          barSeparatorColor: "#a1a1aa",
-          mainGlyphColor: "#e4e4e7",
-          secondaryGlyphColor: "#a1a1aa",
-          scoreInfoColor: "#d4d4d8",
-        },
+        resources: score,
       },
       player: {
         enablePlayer: true,

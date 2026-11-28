@@ -172,7 +172,7 @@ export default function OrganVisualizer() {
       <canvas ref={canvasRef} width={800} height={400} className="w-full h-auto" />
       <div className="bg-zinc-950 px-3 py-1.5 text-[10px] text-zinc-600 flex gap-4">
         <span>Great · Swell · Pedal · Choir</span>
-        <span className="text-zinc-700">|</span>
+        <span className="text-zinc-600">|</span>
         <span>Live from WebSocket /ws</span>
       </div>
     </div>

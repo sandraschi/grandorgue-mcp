@@ -6,7 +6,7 @@ type Variant = "default" | "ghost" | "outline" | "secondary";
 type Size = "default" | "sm";
 
 const variants: Record<Variant, string> = {
-  default: "bg-zinc-100 text-zinc-900 hover:bg-white",
+  default: "bg-zinc-100 text-zinc-900 hover:bg-zinc-50",
   ghost: "text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800",
   outline: "border border-zinc-700 text-zinc-300 hover:bg-zinc-800",
   secondary: "bg-zinc-800 text-zinc-200 hover:bg-zinc-700",

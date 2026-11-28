@@ -91,6 +91,7 @@ cd web_sota && bun run dev
 - The Dashboard shows a "Get playing" checklist (start GrandOrgue, connect MIDI, load an organ, play) that ticks off as each step is done.
 - The sidebar is grouped (Play, Library, Agent, System) and collapses to icons; the choice is remembered.
 - **Ctrl + mouse wheel** zooms the whole UI.
+- A light and a dark theme (toggle in the top bar, remembered, applied before first paint). Text contrast is checked against WCAG AA on every page in both themes: `AUDIT=1 bunx playwright test contrast-audit` from `web_sota`.
 
 ---
 

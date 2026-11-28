@@ -44,7 +44,7 @@ export default function ManualKeyboard({ firstNote, noteCount, channel, isPedal 
               onMouseUp={() => releaseNote(midiNote)}
               onMouseLeave={() => releaseNote(midiNote)}
             >
-              <span className="text-[8px] text-zinc-400">{NOTE_NAMES[midiNote % 12]}</span>
+              <span className="text-[8px] text-organ-ivory">{NOTE_NAMES[midiNote % 12]}</span>
             </div>
           );
         })}
@@ -89,7 +89,7 @@ export default function ManualKeyboard({ firstNote, noteCount, channel, isPedal 
             onMouseUp={() => releaseNote(note)}
             onMouseLeave={() => releaseNote(note)}
           >
-            <span className="text-[9px] text-zinc-500">
+            <span className="text-[9px] text-[#52525b]">
               {NOTE_NAMES[note % 12]}
               {Math.floor(note / 12) - 1}
             </span>

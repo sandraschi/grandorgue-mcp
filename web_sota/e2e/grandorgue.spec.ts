@@ -74,6 +74,20 @@ test("sidebar collapses and the choice persists", async ({ page }) => {
   await expect(page.getByTestId("sidebar")).toHaveAttribute("data-collapsed", "false");
 });
 
+test("light theme toggles, persists and applies before first paint", async ({ page }) => {
+  await page.goto(BASE);
+  const toggle = page.getByRole("button", { name: "Toggle light and dark theme" });
+  await expect(page.locator("html")).not.toHaveClass(/light/);
+  await toggle.click();
+  await expect(page.locator("html")).toHaveClass(/light/);
+  const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  expect(bg).toBe("rgb(250, 250, 250)");
+  await page.reload();
+  await expect(page.locator("html")).toHaveClass(/light/);
+  await page.getByRole("button", { name: "Toggle light and dark theme" }).click();
+  await expect(page.locator("html")).not.toHaveClass(/light/);
+});
+
 test("topbar has an always-visible panic button", async ({ page }) => {
   await page.goto(BASE);
   await page.getByTestId("sidebar").locator('a[href="/mixer"]').click();

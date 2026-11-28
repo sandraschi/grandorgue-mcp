@@ -17,9 +17,9 @@ import { api } from "@/api/client";
 import { titleForPath } from "@/lib/nav";
 import { useStatusStore } from "@/store/status";
 
-// EXPERIMENTAL light mode (invert hack). Not fleet standard, see index.css.
-// Toggling `.dark` off the root flips the invert filter; persisted so the
-// choice survives reloads. Delete this + the CSS block to revert.
+// Theme: toggles the `light` class on <html> (palette variables live in
+// tailwind.config.js, pins in index.css). Persisted, and applied before first
+// paint by the inline script in index.html so reloads do not flash dark.
 const THEME_KEY = "grandorgue-light-mode";
 
 function useExperimentalTheme() {
@@ -32,6 +32,7 @@ function useExperimentalTheme() {
   });
 
   useEffect(() => {
+    document.documentElement.classList.toggle("light", light);
     document.documentElement.classList.toggle("dark", !light);
     try {
       localStorage.setItem(THEME_KEY, light ? "1" : "0");
@@ -92,7 +93,7 @@ export default function Topbar() {
         type="button"
         data-testid="open-palette"
         onClick={() => window.dispatchEvent(new Event(OPEN_PALETTE_EVENT))}
-        className="hidden md:flex items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-800/60 px-3 py-1.5 text-xs text-zinc-300 hover:border-zinc-500 hover:text-white transition-colors"
+        className="hidden md:flex items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-800/60 px-3 py-1.5 text-xs text-zinc-300 hover:border-zinc-500 hover:text-zinc-50 transition-colors"
         aria-label="Open command palette"
       >
         <Search size={13} /> Jump to...
@@ -145,13 +146,9 @@ export default function Topbar() {
       <button
         type="button"
         onClick={toggle}
-        className="p-1.5 rounded-md text-zinc-400 hover:bg-zinc-800 hover:text-white transition-colors"
-        title={
-          light
-            ? "Switch to dark (experimental light mode)"
-            : "Switch to light (experimental, ugly)"
-        }
-        aria-label="Toggle light mode (experimental)"
+        className="p-1.5 rounded-md text-zinc-400 hover:bg-zinc-800 hover:text-zinc-50 transition-colors"
+        title={light ? "Switch to dark theme" : "Switch to light theme"}
+        aria-label="Toggle light and dark theme"
       >
         {light ? <Moon size={14} /> : <Sun size={14} />}
       </button>

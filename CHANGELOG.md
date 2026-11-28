@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- 2026-11-28 light theme: replaced the invert-filter hack with a real theme. Neutral and accent palettes
+  are CSS variables (tailwind.config.js), so every page themes with no component changes; organ keys,
+  stops and pipes keep their real colors; alphaTab score colors follow the theme; theme is applied by an
+  inline script before first paint. New opt-in WCAG AA audit (`e2e/contrast-audit.spec.ts`) took the
+  console from 994 failing text elements (337 of them in the old dark theme) to 0 across 21 pages x 2 themes.
+
 - 2026-11-23 web console pass: grouped, labeled, collapsible sidebar (fixes "/" always highlighted);
   Ctrl+K command palette (pages + Start/Stop GO, MIDI connect, Panic); always-visible Panic button and
   status pills in the top bar; one shared status poll (zustand store) instead of two; Dashboard

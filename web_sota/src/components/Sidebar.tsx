@@ -65,7 +65,7 @@ export default function Sidebar() {
                     } ${
                       isActive
                         ? "bg-organ-gold/15 text-organ-gold font-medium"
-                        : "text-zinc-300 hover:text-white hover:bg-zinc-800"
+                        : "text-zinc-300 hover:text-zinc-50 hover:bg-zinc-800"
                     }`
                   }
                 >
@@ -90,7 +90,7 @@ export default function Sidebar() {
         onClick={toggle}
         aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-        className="flex items-center justify-center gap-2 h-10 border-t border-zinc-800 text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors text-sm"
+        className="flex items-center justify-center gap-2 h-10 border-t border-zinc-800 text-zinc-400 hover:text-zinc-50 hover:bg-zinc-800 transition-colors text-sm"
       >
         {collapsed ? (
           <PanelLeftOpen size={16} />

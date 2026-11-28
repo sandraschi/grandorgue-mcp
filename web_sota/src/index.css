@@ -3,6 +3,12 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    color-scheme: dark;
+  }
+  html.light {
+    color-scheme: light;
+  }
   * {
     @apply border-zinc-800;
   }
@@ -10,14 +16,14 @@
     @apply bg-zinc-950 text-zinc-100 antialiased;
     background-image: radial-gradient(
       1100px 480px at 75% -8%,
-      rgba(201, 168, 76, 0.07),
+      rgb(var(--t-gold) / 0.08),
       transparent
     );
     background-attachment: fixed;
   }
-  /* Keyboard users always see where focus is (gold, high contrast on dark). */
+  /* Keyboard users always see where focus is (gold, AA contrast in both themes). */
   :focus-visible {
-    outline: 2px solid #c9a84c;
+    outline: 2px solid rgb(var(--t-gold));
     outline-offset: 2px;
     border-radius: 4px;
   }
@@ -79,18 +85,70 @@
   }
 }
 
-/* EXPERIMENTAL light mode (invert hack) — NOT fleet standard, reversible.
-   Toggling .dark off <html> inverts the whole UI. Remove this block to
-   revert to permanently-dark. */
-html:not(.dark) {
-  filter: invert(1) hue-rotate(180deg);
-  background: #f4f4f5;
+/* ------------------------------------------------------------------ */
+/* Light theme (html.light). Palette variables are swapped in          */
+/* tailwind.config.js; this block only pins things that must NOT       */
+/* follow the swap: instrument parts, solid buttons and white overlays */
+/* ------------------------------------------------------------------ */
+
+/* The organ itself (stops, keys, pedals) keeps its real-world look. */
+html.light .stop-tab-on {
+  background-color: #7f1d1d;
+  color: #f5f0e8;
+  border-color: #c9a84c;
 }
-html:not(.dark) img,
-html:not(.dark) video,
-html:not(.dark) canvas,
-html:not(.dark) iframe {
-  filter: invert(1) hue-rotate(180deg);
+html.light .stop-tab-off {
+  background-color: #e4e4e7;
+  color: #52525b;
+  border-color: #a1a1aa;
+}
+html.light .key-white:active,
+html.light .key-white-active {
+  background-color: #d4d4d8;
+}
+html.light .key-black {
+  background-color: #18181b;
+  border-color: #3f3f46;
+}
+html.light .key-black:active,
+html.light .key-black-active {
+  background-color: #3f3f46;
+}
+html.light .pedal-key:active,
+html.light .pedal-key-active {
+  background-color: #92400e;
+}
+
+/* Solid buttons that carry white text keep their saturated fill. */
+html.light .bg-red-600 {
+  background-color: #dc2626;
+}
+html.light .bg-cyan-700 {
+  background-color: #0e7490;
+}
+html.light .hover\:bg-cyan-600:hover {
+  background-color: #0891b2;
+}
+html.light .disabled\:bg-slate-700:disabled {
+  background-color: #334155;
+}
+
+/* White hairlines/tints designed for dark surfaces become black on light. */
+html.light .bg-white\/5 {
+  background-color: rgb(0 0 0 / 0.04);
+}
+html.light .bg-white\/10,
+html.light .hover\:bg-white\/10:hover {
+  background-color: rgb(0 0 0 / 0.08);
+}
+html.light .hover\:bg-white\/\[0\.02\]:hover {
+  background-color: rgb(0 0 0 / 0.03);
+}
+html.light .border-white\/10 {
+  border-color: rgb(0 0 0 / 0.12);
+}
+html.light .border-white\/5 {
+  border-color: rgb(0 0 0 / 0.08);
 }
 
 /* Vendored Apps hub token (APPS_PAGE_STANDARD.md). */
