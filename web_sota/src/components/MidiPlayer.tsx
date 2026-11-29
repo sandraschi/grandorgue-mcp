@@ -27,9 +27,9 @@ export default function MidiPlayer() {
   const [query, setQuery] = useState("");
   const [goPlaying, setGoPlaying] = useState(false);
   const [goError, setGoError] = useState<string | null>(null);
+  const [previewError, setPreviewError] = useState<string | null>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const apiRef = useRef<AlphaTabApi | null>(null);
-  const wrapperRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     api
@@ -57,7 +57,7 @@ export default function MidiPlayer() {
           scoreInfoColor: "#d4d4d8",
         };
 
-    const at = new AlphaTabApi(wrapperRef.current ?? viewportRef.current, {
+    const at = new AlphaTabApi(viewportRef.current, {
       core: { scriptFile: null, tex: true },
       display: {
         layoutMode: "page",
@@ -78,6 +78,13 @@ export default function MidiPlayer() {
       setPlaying(true);
     });
 
+    at.error.on(() => {
+      setPlaying(false);
+      setPreviewError(
+        "No notation preview for this file: the score viewer cannot import MIDI files. Use Play in GO to hear it through the organ.",
+      );
+    });
+
     at.playerStateChanged.on((e) => {
       setPlaying(e.state === 1);
     });
@@ -92,6 +99,7 @@ export default function MidiPlayer() {
 
   const loadFile = async (name: string) => {
     setLoading(true);
+    setPreviewError(null);
     try {
       const r = await fetch(`/api/midi-depot/${encodeURIComponent(name)}/raw`);
       const buf = await r.arrayBuffer();
@@ -149,7 +157,7 @@ export default function MidiPlayer() {
         </button>
         <button
           onClick={() => apiRef.current?.play()}
-          disabled={playing || !current}
+          disabled={playing || !current || !!previewError}
           className="flex items-center gap-1 px-3 py-1.5 text-sm bg-green-900 text-green-300 rounded-lg hover:bg-green-800 disabled:opacity-40 transition-colors"
         >
           <Play size={14} /> Play
@@ -163,7 +171,7 @@ export default function MidiPlayer() {
         </button>
         <button
           onClick={() => apiRef.current?.stop()}
-          disabled={!current}
+          disabled={!current || !!previewError}
           className="flex items-center gap-1 px-3 py-1.5 text-sm bg-zinc-800 text-zinc-300 rounded-lg hover:bg-zinc-700 disabled:opacity-40 transition-colors"
         >
           <SkipBack size={14} /> Stop
@@ -224,10 +232,7 @@ export default function MidiPlayer() {
         </div>
       )}
 
-      <div
-        ref={wrapperRef}
-        className="bg-zinc-900 rounded-lg border border-zinc-800 overflow-hidden min-h-[400px] [&_.at-viewport]:p-4 [&_svg]:max-w-full"
-      >
+      <div className="bg-zinc-900 rounded-lg border border-zinc-800 overflow-hidden min-h-[400px] [&_.at-viewport]:p-4 [&_svg]:max-w-full">
         {!current && !loading && (
           <div className="flex flex-col items-center justify-center min-h-[400px] text-zinc-600">
             <Music2 size={40} className="mb-3 opacity-30" />
@@ -235,7 +240,17 @@ export default function MidiPlayer() {
             <p className="text-sm mt-1">Files are loaded from the MIDI Depot</p>
           </div>
         )}
-        <div ref={viewportRef} className={current ? "" : "hidden"} />
+        {previewError && (
+          <div
+            data-testid="preview-note"
+            className="flex flex-col items-center justify-center min-h-[400px] px-8 text-center text-sm text-zinc-500"
+          >
+            <Music size={32} className="mb-3 text-organ-gold opacity-60" />
+            {previewError}
+          </div>
+        )}
+        {/* alphaTab owns this node; React must never render children into it. */}
+        <div ref={viewportRef} data-testid="score-viewport" />
       </div>
     </div>
   );

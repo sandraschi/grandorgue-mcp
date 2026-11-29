@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- 2026-11-29 MIDI Player black screen fix: alphaTab was handed a container that also held React's
+  placeholder node, so loading a file made React remove a node alphaTab had already taken (`removeChild`)
+  and the whole page unmounted. alphaTab now gets its own empty node. alphaTab cannot import .mid files,
+  so depot files show a clear notice instead of a blank score (local Play/Pause/Stop disabled; Play in GO
+  is the playback path). New e2e test loads a depot file and asserts the page survives.
+
 - 2026-11-29 GrandOrgue link fix: GO never listened on the bridge's loopMIDI port because the config
   injector only worked when GO's MIDI input count was 0 and wrote the wrong key layout for GO 3.x, so it
   silently did nothing while the console said MIDI was connected. It now appends a proper enabled winmm
