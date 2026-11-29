@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- 2026-11-29 GrandOrgue link fix: GO never listened on the bridge's loopMIDI port because the config
+  injector only worked when GO's MIDI input count was 0 and wrote the wrong key layout for GO 3.x, so it
+  silently did nothing while the console said MIDI was connected. It now appends a proper enabled winmm
+  input device whatever the existing count (idempotent, keeps line endings; unit-tested). /api/status gains
+  `midi_input_connected` and `go_midi_input_configured`, and the Dashboard shows a warning (and
+  "Connected, GO deaf") when the bridge is up but GO is not listening.
+
 - 2026-11-28 light theme: replaced the invert-filter hack with a real theme. Neutral and accent palettes
   are CSS variables (tailwind.config.js), so every page themes with no component changes; organ keys,
   stops and pipes keep their real colors; alphaTab score colors follow the theme; theme is applied by an

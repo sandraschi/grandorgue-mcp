@@ -75,6 +75,8 @@ export default function Dashboard() {
     }
   };
 
+  const midiDeaf = !!status?.midi_connected && status?.go_midi_input_configured === false;
+
   return (
     <div data-testid="dashboard" className="max-w-4xl mx-auto space-y-6">
       <h1 className="text-2xl font-serif text-organ-gold">Dashboard</h1>
@@ -215,6 +217,19 @@ export default function Dashboard() {
         />
       )}
 
+      {midiDeaf && (
+        <div
+          data-testid="midi-warning"
+          role="alert"
+          className="rounded-lg border border-amber-700 bg-amber-950 px-4 py-3 text-sm text-amber-200"
+        >
+          The bridge is sending MIDI, but GrandOrgue is not listening on the "GrandOrgue MCP In"
+          port, so nothing you play here will sound. Close GrandOrgue and use Start here (the
+          console adds the port to GrandOrgue for you), or enable "GrandOrgue MCP In" under
+          GrandOrgue Settings, MIDI Devices.
+        </div>
+      )}
+
       {/* Status Cards */}
       <div className="grid grid-cols-4 gap-4">
         <Card
@@ -224,8 +239,10 @@ export default function Dashboard() {
         />
         <Card
           label="MIDI Bridge"
-          value={status?.midi_connected ? "Connected" : "Disconnected"}
-          ok={status?.midi_connected}
+          value={
+            !status?.midi_connected ? "Disconnected" : midiDeaf ? "Connected, GO deaf" : "Connected"
+          }
+          ok={status?.midi_connected && !midiDeaf}
         />
         <Card label="Organ" value={status?.organ?.name || "None"} ok={!!status?.organ} />
         <Card label="Version" value={status?.go_version || "N/A"} ok={false} />

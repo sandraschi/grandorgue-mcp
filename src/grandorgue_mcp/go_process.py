@@ -32,6 +32,69 @@ def _tasklist_exe() -> str:
     return str(os.path.join(system_root, "System32", "tasklist.exe"))
 
 
+MCP_MIDI_PORT = "GrandOrgue MCP In"
+
+
+def add_midi_input_device(text: str, port_name: str = MCP_MIDI_PORT) -> tuple[str, bool]:
+    """Ensure a GrandOrgue config text has an enabled winmm input device for ``port_name``.
+
+    Handles any existing ``Count`` and the GO 3.x ``Device001=`` key layout.
+    Returns ``(new_text, changed)``; line endings are preserved.
+    """
+    eol = "\r\n" if "\r\n" in text else "\n"
+    lines = text.split(eol)
+    start = next((i for i, ln in enumerate(lines) if ln.strip() == "[MIDIIn]"), None)
+    if start is None:
+        return text, False
+    end = start + 1
+    while end < len(lines) and not lines[end].startswith("["):
+        end += 1
+    section = lines[start + 1 : end]
+    while section and not section[-1].strip():
+        section.pop()
+    trailing = lines[start + 1 + len(section) : end]
+
+    count = 0
+    count_idx = None
+    for i, ln in enumerate(section):
+        if ln.startswith("Count="):
+            count_idx = i
+            try:
+                count = int(ln.split("=", 1)[1])
+            except ValueError:
+                count = 0
+
+    for ln in section:
+        key, _, val = ln.partition("=")
+        if key.startswith("Device") and key[6:].isdigit() and port_name in val:
+            enabled = f"{key}Enabled"
+            for j, other in enumerate(section):
+                if other.startswith(enabled + "="):
+                    if other == f"{enabled}=Y":
+                        return text, False
+                    section[j] = f"{enabled}=Y"
+                    break
+            else:
+                section.append(f"{enabled}=Y")
+            return eol.join(lines[: start + 1] + section + trailing + lines[end:]), True
+
+    n = count + 1
+    name = f"winmm: {port_name}"
+    section += [
+        f"Device{n:03d}={name}",
+        f"Device{n:03d}ApiName=winmm",
+        f"Device{n:03d}Enabled=Y",
+        f"Device{n:03d}PortName=Rt",
+        f"Device{n:03d}RegEx={name}",
+        f"Device{n:03d}Shift=0",
+    ]
+    if count_idx is not None:
+        section[count_idx] = f"Count={n}"
+    else:
+        section.insert(0, f"Count={n}")
+    return eol.join(lines[: start + 1] + section + trailing + lines[end:]), True
+
+
 class GoProcessManager:
     def __init__(self) -> None:
         self._process: subprocess.Popen | None = None
@@ -147,37 +210,37 @@ class GoProcessManager:
             creationflags=_creationflags(),
         )
 
-    def _ensure_midi_config(self) -> None:
-        """Add loopMIDI port to GrandOrgue's config so it listens for MIDI input."""
+    def _ensure_midi_config(self) -> bool:
+        """Make sure GrandOrgue has an enabled MIDI input for the MCP loopMIDI port.
+
+        Only safe while GrandOrgue is NOT running (it rewrites its config on exit).
+        Returns True when the config file was changed.
+        """
         config_path = Path(grandorgue_config_path())
         if not config_path.exists():
-            return
+            return False
         try:
-            raw = config_path.read_bytes()
-            data = gzip.decompress(raw).decode("utf-8")
-            if "GrandOrgue MCP In" in data:
-                return  # already configured
-
-            # Find and update the [MIDIIn] section. GO configs may use CRLF or
-            # LF line endings - match both.
-            replaced = False
-            for eol in ("\r\n", "\n"):
-                old = f"[MIDIIn]{eol}Count=0"
-                new = (
-                    f"[MIDIIn]{eol}Count=1{eol}Device001Name=GrandOrgue MCP In 0{eol}"
-                    f"Device001PortName=GrandOrgue MCP In{eol}Device001RegEx={eol}DeviceInstrument001="
-                )
-                if old in data:
-                    data = data.replace(old, new)
-                    replaced = True
-                    break
-            if replaced:
+            data = gzip.decompress(config_path.read_bytes()).decode("utf-8")
+            new_data, changed = add_midi_input_device(data)
+            if changed:
                 buf = io.BytesIO()
-                with gzip.GzipFile(fileobj=buf, mode="wb") as f:
-                    f.write(data.encode("utf-8"))
+                with gzip.GzipFile(fileobj=buf, mode="wb") as fh:
+                    fh.write(new_data.encode("utf-8"))
                 config_path.write_bytes(buf.getvalue())
+            return changed
         except Exception:
-            pass  # non-fatal - GO will still launch, just without MIDI input
+            return False  # non-fatal - GO will still launch, just without MIDI input
+
+    def midi_input_configured(self) -> bool | None:
+        """True if GO's config has an enabled input for the MCP port, None if unknown."""
+        config_path = Path(grandorgue_config_path())
+        if not config_path.exists():
+            return None
+        try:
+            data = gzip.decompress(config_path.read_bytes()).decode("utf-8")
+        except Exception:
+            return None
+        return not add_midi_input_device(data)[1]
 
     def start(self, organ_path: str | None = None) -> GrandOrgueProcessInfo:
         existing_pid = self._resolve_running_pid()

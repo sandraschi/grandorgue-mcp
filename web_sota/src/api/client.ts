@@ -38,6 +38,8 @@ export interface OrganStatus {
   go_path: string | null;
   go_version: string | null;
   midi_connected: boolean;
+  midi_input_connected?: boolean;
+  go_midi_input_configured?: boolean | null;
   organ: { name: string; path: string; loaded: boolean } | null;
 }
 

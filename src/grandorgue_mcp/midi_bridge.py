@@ -68,6 +68,11 @@ class MidiBridge:
         return self._connected
 
     @property
+    def input_connected(self) -> bool:
+        """True when the GrandOrgue -> bridge direction (feedback) is open."""
+        return self._in_port is not None
+
+    @property
     def go_input_name(self) -> str:
         return self._go_input_name
 

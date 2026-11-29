@@ -154,6 +154,8 @@ async def _status_payload() -> dict[str, Any]:
         "go_path": proc.exe_path,
         "go_version": proc.version,
         "midi_connected": midi_bridge.connected,
+        "midi_input_connected": midi_bridge.input_connected,
+        "go_midi_input_configured": go_process.midi_input_configured(),
         "organ": organ_manager.current.model_dump() if organ_manager.current else None,
     }
 
