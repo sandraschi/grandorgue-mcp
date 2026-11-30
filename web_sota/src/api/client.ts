@@ -43,6 +43,42 @@ export interface OrganStatus {
   organ: { name: string; path: string; loaded: boolean } | null;
 }
 
+export interface OrganControl {
+  kind: "stop" | "tremulant";
+  group: string;
+  name: string;
+  manual: string;
+  channel: number | null;
+  cc: number | null;
+}
+
+export interface OrganManual {
+  group: string;
+  index: number;
+  name: string;
+  is_pedal: boolean;
+  first_note: number;
+  keys: number;
+  channel: number;
+  stops: OrganControl[];
+}
+
+export interface OrganDefinition {
+  church_name: string;
+  builder: string;
+  manuals: OrganManual[];
+  tremulants: OrganControl[];
+  enclosures: { group: string; name: string; channel: number; cc: number }[];
+  stop_count: number;
+}
+
+export interface OrganResponse {
+  success: boolean;
+  loaded: boolean;
+  loading: boolean;
+  organ: OrganDefinition | null;
+}
+
 export interface MidiPort {
   name: string;
   port_type: string;
@@ -109,20 +145,26 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ note, channel }),
     }),
-  setStop: (cc: number, state: boolean) =>
+  setStop: (cc: number, state: boolean, channel = 16) =>
     fetchJSON<{ success: boolean }>("/stop", {
       method: "POST",
-      body: JSON.stringify({ cc, state }),
+      body: JSON.stringify({ cc, state, channel }),
+    }),
+  organ: () => fetchJSON<OrganResponse>("/organ"),
+  loadOrgan: (name: string, path = "") =>
+    fetchJSON<{ success: boolean; message?: string }>("/organs/load", {
+      method: "POST",
+      body: JSON.stringify({ name, path }),
     }),
   setCrescendo: (value: number) =>
     fetchJSON<{ success: boolean }>("/crescendo", {
       method: "POST",
       body: JSON.stringify({ value }),
     }),
-  setEnclosure: (cc: number, value: number) =>
+  setEnclosure: (cc: number, value: number, channel = 15) =>
     fetchJSON<{ success: boolean }>("/enclosure", {
       method: "POST",
-      body: JSON.stringify({ cc, value }),
+      body: JSON.stringify({ cc, value, channel }),
     }),
   combination: (num: number) =>
     fetchJSON<{ success: boolean }>("/combination", {

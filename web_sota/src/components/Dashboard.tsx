@@ -86,26 +86,6 @@ export default function Dashboard() {
       </p>
       <LlmOnboarding mode="banner" />
 
-      {!backendOnline && (
-        <div
-          data-testid="backend-dot"
-          className="rounded-lg border border-red-800 bg-red-950/40 px-4 py-3 text-sm text-red-300"
-        >
-          <div className="flex items-center justify-between">
-            <span>
-              Backend offline. Run <code className="text-red-200">uv run grandorgue-mcp</code> or{" "}
-              <code className="text-red-200">.\start.ps1</code> from the repo root.
-            </span>
-            <button
-              data-testid="backend-restart"
-              onClick={refresh}
-              className="flex items-center gap-1 px-3 py-1 bg-red-800 text-red-200 rounded text-sm hover:bg-red-700 transition-colors"
-            >
-              <RotateCcw size={12} /> Retry
-            </button>
-          </div>
-        </div>
-      )}
       {error && (
         <div className="rounded-lg border border-amber-800 bg-amber-950/40 px-4 py-3 text-sm text-amber-200">
           {error}
@@ -113,31 +93,12 @@ export default function Dashboard() {
       )}
 
       {!backendOnline && (
-        <div data-testid="mock-kpis">
-          <p className="text-sm text-zinc-500 mb-2">
-            Sample preview — start the backend for live status. All values below are placeholders.
-          </p>
-          <div className="grid grid-cols-4 gap-4">
-            {[
-              ["GrandOrgue", "Running"],
-              ["MIDI Bridge", "Connected"],
-              ["Organ", "Mockminster Abbey"],
-              ["Version", "8.0"],
-            ].map(([label, value]) => (
-              <div
-                key={label}
-                className="bg-zinc-900 rounded-lg p-4 border border-dashed border-amber-700"
-              >
-                <div className="flex items-center justify-between mb-1">
-                  <div className="text-sm text-zinc-500">{label}</div>
-                  <span className="text-[10px] font-bold text-amber-400 border border-amber-700 rounded px-1">
-                    MOCK
-                  </span>
-                </div>
-                <div className="text-sm font-medium text-zinc-500">{value}</div>
-              </div>
-            ))}
-          </div>
+        <div
+          data-testid="backend-offline"
+          className="rounded-lg border border-zinc-800 bg-zinc-900 px-4 py-3 text-sm text-zinc-400"
+        >
+          The bridge backend is not reachable, so there is no live status to show. Start it and this
+          page fills in by itself.
         </div>
       )}
 

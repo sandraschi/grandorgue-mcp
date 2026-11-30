@@ -32,11 +32,12 @@ from fastmcp import FastMCP
 from fastmcp.tools.tool import ToolAnnotations  # type: ignore[import-not-found]
 from pydantic import Field
 
-from grandorgue_mcp.auto_load import ensure_organ_loaded, load_last_organ, save_last_organ
+from grandorgue_mcp.auto_load import load_last_organ, save_last_organ
 from grandorgue_mcp.bach_catalog import search_bach
 from grandorgue_mcp.go_process import go_process
 from grandorgue_mcp.midi_bridge import midi_bridge
 from grandorgue_mcp.models import AppSettings
+from grandorgue_mcp.organ_def import CONTROL_CHANNEL, Control
 from grandorgue_mcp.organ_manager import FREE_SAMPLE_SET_SOURCES, organ_manager
 from grandorgue_mcp.settings_store import (
     GO_CONFIG_DIR,
@@ -147,8 +148,35 @@ async def _broadcast(data: dict[str, Any]) -> None:
             _ws_clients.remove(ws)
 
 
+async def _play_depot_midi(name: str) -> dict[str, Any]:
+    path = _depot_path(name)
+    if path is None or not path.exists():
+        return {"success": False, "message": f"File not found in depot: {name}"}
+    if not midi_bridge.connected:
+        return {"success": False, "message": "MIDI bridge not connected."}
+    organ = await anyio.to_thread.run_sync(lambda: organ_manager.current)
+    if organ is None:
+        return {"success": False, "message": "No organ is loaded in GrandOrgue."}
+    msg = midi_bridge.play_midi_file(path)
+    return {"success": True, "message": msg, "playing": midi_bridge.playback_active}
+
+
+async def _organ_payload() -> dict[str, Any]:
+    org = await anyio.to_thread.run_sync(organ_manager.current_definition)
+    loading = await anyio.to_thread.run_sync(go_process.is_loading)
+    if org is None:
+        return {"success": True, "loaded": False, "loading": loading, "organ": None}
+    return {"success": True, "loaded": True, "loading": loading, "organ": org.to_dict()}
+
+
+async def _registered_tool_names() -> list[str]:
+    """Names of the MCP tools actually registered on this server."""
+    return sorted(tool.name for tool in await mcp.list_tools())
+
+
 async def _status_payload() -> dict[str, Any]:
     proc = await anyio.to_thread.run_sync(go_process.discover)
+    organ = await anyio.to_thread.run_sync(lambda: organ_manager.current)
     return {
         "go_running": proc.running,
         "go_path": proc.exe_path,
@@ -156,7 +184,8 @@ async def _status_payload() -> dict[str, Any]:
         "midi_connected": midi_bridge.connected,
         "midi_input_connected": midi_bridge.input_connected,
         "go_midi_input_configured": go_process.midi_input_configured(),
-        "organ": organ_manager.current.model_dump() if organ_manager.current else None,
+        "organ": organ.model_dump() if organ else None,
+        "go_loading": bool(proc.running and await anyio.to_thread.run_sync(go_process.is_loading)),
     }
 
 
@@ -173,35 +202,53 @@ async def _notify_status() -> None:
 
 
 async def _load_organ_impl(path: str = "", name: str | None = None) -> dict[str, Any]:
-    organ_name = name or Path(path).stem
-    organ_path = path or organ_name
+    """Load an organ into GrandOrgue for real and report only what was verified.
 
-    auto_result = await ensure_organ_loaded(organ_name, organ_path)
-    if auto_result["success"]:
-        info = organ_manager.load_organ(organ_path)
-        save_last_organ(organ_name, organ_path)
-        return {
-            "success": True,
-            "message": f"Loaded organ '{organ_name}'",
-            "organ": info.model_dump(),
-            "auto_loaded": True,
-        }
-
-    info = organ_manager.load_organ(organ_path)
-    save_last_organ(organ_name, organ_path)
+    GrandOrgue is restarted with the organ's ODF (it has no live load command), the
+    per-organ MIDI map is written to its settings, and success means the GrandOrgue
+    window title shows the organ.
+    """
+    ident = path or name or ""
+    if not ident:
+        return {"success": False, "message": "Give an organ path or name."}
+    try:
+        result = await anyio.to_thread.run_sync(partial(organ_manager.load_organ, ident))
+    except (FileNotFoundError, NotImplementedError, RuntimeError, TimeoutError) as e:
+        return {"success": False, "message": str(e)}
+    organ = result["organ"]
+    save_last_organ(organ["church_name"], organ["odf_path"])
     return {
         "success": True,
-        "message": f"Registered organ '{organ_name}' (manual load still needed)",
-        "organ": info.model_dump(),
-        "auto_loaded": False,
-        "note": auto_result.get("message"),
+        "message": f"Loaded '{organ['church_name']}' in {result['seconds']} s",
+        "verified": True,
+        "seconds": result["seconds"],
+        "settings_file": result["settings_file"],
+        "organ": organ,
     }
+
+
+def _resolve_control(name: str) -> tuple[Control | None, str]:
+    """Find a stop or tremulant of the loaded organ by name (exact first, then unique substring)."""
+    org = organ_manager.current_definition()
+    if org is None:
+        return None, "No organ is loaded in GrandOrgue."
+    want = name.strip().lower()
+    controls = org.controls()
+    exact = [c for c in controls if c.name.lower() == want]
+    if len(exact) == 1:
+        return exact[0], ""
+    pool = exact or [c for c in controls if want in c.name.lower()]
+    if len(pool) == 1:
+        return pool[0], ""
+    if not pool:
+        return None, f"No stop named '{name}' in {org.church_name}."
+    return None, f"'{name}' is ambiguous: " + ", ".join(f"{c.manual}: {c.name}" for c in pool)
 
 
 def _depot_list_impl() -> dict[str, Any]:
     files = []
     for p in sorted(_MIDI_DEPOT.iterdir()):
-        if p.suffix.lower() in (".mid", ".midi"):
+        if p.suffix.lower() in (".mid", ".midi") and not p.name.startswith("._"):
             stat = p.stat()
             files.append({"name": p.name, "size_bytes": stat.st_size, "modified": stat.st_mtime})
     return {"success": True, "message": f"{len(files)} MIDI files in depot", "files": files}
@@ -337,13 +384,14 @@ async def go_status() -> dict[str, Any]:
 async def go_start(
     organ_path: Annotated[
         str | None,
-        Field(description="Optional path to .organ file to load at startup. Skips pywinauto UI automation."),
+        Field(description="Optional .organ path. GrandOrgue is restarted with it and the load is verified."),
     ] = None,
 ) -> dict[str, Any]:
     """Launch the GrandOrgue process.
 
-    If an organ was previously loaded, attempts auto-reload. Pass organ_path
-    to load directly via CLI (avoids pywinauto UI automation).
+    Without organ_path GrandOrgue starts with the organ it last used. With
+    organ_path it is restarted with that organ, the MIDI map is written and
+    success is reported only once GrandOrgue shows the organ as loaded.
 
     ## Return Format
     {"success": bool, "message": str, "pid": int|null, "auto_loaded": str|null}
@@ -353,24 +401,20 @@ async def go_start(
     go_start(organ_path="C:/GrandOrgue/organs/Burea/Burea.organ")
     """
     try:
-        info = await anyio.to_thread.run_sync(partial(go_process.start, organ_path))
-        result = {
+        if organ_path:
+            result = await _load_organ_impl(path=organ_path)
+            await _notify_status()
+            return result
+        info = await anyio.to_thread.run_sync(partial(go_process.start, None))
+        await _notify_status()
+        return {
             "success": True,
-            "message": "GrandOrgue launched",
+            "message": "GrandOrgue launched (it loads the organ it last used)",
             "pid": info.pid,
             "version": info.version,
-            "auto_loaded": None,
         }
-        if organ_path:
-            result["auto_loaded"] = Path(organ_path).stem
-        else:
-            last = load_last_organ()
-            if last and last.get("name"):
-                result["auto_loaded"] = last["name"]
-        await _notify_status()
-        return result
     except (FileNotFoundError, RuntimeError) as e:
-        return {"success": False, "message": str(e), "pid": None, "auto_loaded": None}
+        return {"success": False, "message": str(e), "pid": None}
 
 
 @mcp.tool(
@@ -535,24 +579,38 @@ async def go_play_chord(
 
 @mcp.tool(annotations=ToolAnnotations(title="Set stop", idempotentHint=True))
 async def go_set_stop(
-    stop_cc: int,
+    stop_cc: int | None = None,
     state: bool = True,
+    name: Annotated[str | None, Field(description='Stop name of the loaded organ, e.g. "Gedackt 8\'".')] = None,
+    channel: Annotated[int, Field(description="1-based MIDI channel of the control (default 16).")] = CONTROL_CHANNEL,
 ) -> dict[str, Any]:
-    """Set a stop (drawstop/tab) on or off via MIDI CC.
+    """Set a stop (or tremulant) on or off, by name or by CC.
+
+    Prefer name: the CC and channel come from the loaded organ's real map
+    (see go_organ_stops). With stop_cc the raw control is sent on channel.
 
     ## Return Format
-    {"success": bool, "message": str, "stop_cc": int, "state": bool}
+    {"success": bool, "message": str, "stop_cc": int, "channel": int, "state": bool}
 
     ## Examples
+    go_set_stop(name="Gedackt 8'", state=True)
     go_set_stop(stop_cc=21, state=True)
     """
     if not midi_bridge.connected:
         return {"success": False, "message": "MIDI bridge not connected."}
-    midi_bridge.set_stop(stop_cc, state)
+    if name:
+        control, err = _resolve_control(name)
+        if control is None or control.cc is None or control.channel is None:
+            return {"success": False, "message": err or f"'{name}' has no MIDI control assigned."}
+        stop_cc, channel = control.cc, control.channel
+    if stop_cc is None:
+        return {"success": False, "message": "Give name or stop_cc."}
+    midi_bridge.set_stop(stop_cc, state, channel - 1)
     return {
         "success": True,
-        "message": f"Stop CC {stop_cc} {'on' if state else 'off'}",
+        "message": f"Stop CC {stop_cc} (channel {channel}) {'on' if state else 'off'}",
         "stop_cc": stop_cc,
+        "channel": channel,
         "state": state,
     }
 
@@ -577,21 +635,28 @@ async def go_set_crescendo(
 
 @mcp.tool(annotations=ToolAnnotations(title="Set enclosure", idempotentHint=True))
 async def go_set_enclosure(
-    cc: int = 7,
+    cc: int = 11,
     value: int = 127,
+    channel: Annotated[int, Field(description="1-based MIDI channel (enclosures use 15).")] = 15,
 ) -> dict[str, Any]:
-    """Set expression (swell) enclosure level via MIDI CC.
+    """Set an enclosure (swell) level via MIDI CC. Enclosure 1 is CC 11 on channel 15.
 
     ## Return Format
-    {"success": bool, "message": str, "cc": int, "value": int}
+    {"success": bool, "message": str, "cc": int, "channel": int, "value": int}
 
     ## Examples
-    go_set_enclosure(cc=7, value=80)
+    go_set_enclosure(cc=11, value=80)
     """
     if not midi_bridge.connected:
         return {"success": False, "message": "MIDI bridge not connected."}
-    midi_bridge.set_enclosure(cc, value)
-    return {"success": True, "message": f"Enclosure CC {cc} set to {value}", "cc": cc, "value": value}
+    midi_bridge.set_enclosure(cc, value, channel - 1)
+    return {
+        "success": True,
+        "message": f"Enclosure CC {cc} (channel {channel}) set to {value}",
+        "cc": cc,
+        "channel": channel,
+        "value": value,
+    }
 
 
 @mcp.tool(annotations=ToolAnnotations(title="Trigger combination", idempotentHint=True))
@@ -641,16 +706,15 @@ async def go_load_organ(
     path: str = "",
     name: str | None = None,
 ) -> dict[str, Any]:
-    """Load an organ by path or name. Uses pywinauto-mcp for UI automation.
+    """Load an installed organ into GrandOrgue (restarts GrandOrgue with it).
 
-    Provide either the full .organ path or the organ name (matching the
-    display name in GO's file-open dialog).
-
-    If pywinauto-mcp is not running, registers the organ in the metadata
-    registry and tells the user to load it in GO manually once.
+    Give the full .organ path, the organ's church name, or its folder name
+    (see go_list_organs). The per-organ MIDI map is written to GrandOrgue's
+    settings first. success is true only when GrandOrgue's window shows the
+    organ as loaded; otherwise success is false with the reason.
 
     ## Return Format
-    {"success": bool, "organ": {"name": str, "path": str}, "auto_loaded": bool}
+    {"success": bool, "message": str, "verified": bool, "organ": {...}}
 
     ## Examples
     go_load_organ(name="Burea Church")
@@ -685,17 +749,29 @@ async def go_auto_load() -> dict[str, Any]:
 
 @mcp.tool(annotations=ToolAnnotations(title="Unload organ", idempotentHint=True))
 async def go_unload_organ() -> dict[str, Any]:
-    """Unload the current organ.
+    """Not supported: GrandOrgue has no unload command.
+
+    Use go_stop to close GrandOrgue, or go_load_organ to switch organs.
 
     ## Return Format
-    {"success": bool, "message": str}
-
-    ## Examples
-    go_unload_organ()
+    {"success": false, "message": str}
     """
-    organ_manager.unload_organ()
-    await _notify_status()
-    return {"success": True, "message": "Organ unloaded"}
+    return {
+        "success": False,
+        "message": "GrandOrgue cannot unload an organ while running. Use go_stop to close it or go_load_organ to switch.",
+    }
+
+
+@mcp.tool(annotations=ToolAnnotations(title="Organ stops and MIDI map", readOnlyHint=True, idempotentHint=True))
+async def go_organ_stops() -> dict[str, Any]:
+    """List the loaded organ's manuals, stops, tremulants and enclosures with the MIDI map.
+
+    Read from the organ definition GrandOrgue has loaded, not from a fixed list.
+
+    ## Return Format
+    {"success": bool, "loaded": bool, "organ": {...}}
+    """
+    return await _organ_payload()
 
 
 @mcp.tool(annotations=ToolAnnotations(title="List organs", readOnlyHint=True, idempotentHint=True))
@@ -763,27 +839,22 @@ async def go_marketplace_search(query: str = "") -> dict[str, Any]:
 
 @mcp.tool(annotations=ToolAnnotations(title="Sample set download info", readOnlyHint=True, idempotentHint=True))
 async def go_marketplace_download(name: str = "") -> dict[str, Any]:
-    """Get the download URL for a sample set by name.
+    """Download and extract a catalog sample set into the organs folder.
+
+    Fetches the catalog page, follows its first direct .zip/.orgue link and
+    extracts it. Fails with the reason when the page offers no direct archive.
 
     ## Return Format
-    {"success": bool, "name": str, "url": str|null, "instructions": str}
+    {"success": bool, "message": str, "file": str, "extracted_to": str, "bytes": int}
 
     ## Examples
     go_marketplace_download(name="Burea Church")
     """
-    catalog = organ_manager.list_catalog()
-    for entry in catalog:
-        if entry.name.lower() == name.lower():
-            return {
-                "success": True,
-                "name": entry.name,
-                "url": entry.url,
-                "instructions": (
-                    f"Download from {entry.url}, extract to your GrandOrgue organs directory, "
-                    f"then use go_load_organ() to load it."
-                ),
-            }
-    return {"success": False, "message": f"Sample set '{name}' not found in catalog."}
+    try:
+        result = await organ_manager.download(name)
+    except (FileNotFoundError, ValueError, httpx.HTTPError, OSError) as e:
+        return {"success": False, "name": name, "message": str(e)}
+    return {"success": True, "name": name, "message": f"Downloaded {result['bytes']} bytes", **result}
 
 
 @mcp.tool(
@@ -815,50 +886,33 @@ async def go_bach_catalog(bwv: int | None = None) -> dict[str, Any]:
 async def go_play_midi_file(
     name: Annotated[str, Field(description="Filename from the MIDI depot (e.g. 'fugue1.mid').")],
 ) -> dict[str, Any]:
-    """Play a MIDI file through GrandOrgue's built-in MIDI player.
+    """Play a depot MIDI file through the MIDI bridge into the loaded organ.
 
-    Injects keystrokes (Alt+F, M, filename, Enter) via Windows API to trigger
-    GO's File -> Load MIDI File menu. Plays through GO's pipe organ engine.
-    No MIDI cables, no pywinauto, no external services needed.
+    Channels in the file go straight to GrandOrgue: channel 1 plays the first
+    manual, 2 the second, 4 the pedal (see go_organ_stops for the live map).
 
     ## Return Format
-    {"success": bool, "message": str}
+    {"success": bool, "message": str, "playing": bool}
 
     ## Examples
     go_play_midi_file(name="fugue1.mid")
     """
-    from grandorgue_mcp.win32midi import load_midi_file_in_go
-
-    return await anyio.to_thread.run_sync(partial(load_midi_file_in_go, name))
+    return await _play_depot_midi(name)
 
 
 @mcp.tool(annotations=ToolAnnotations(title="Play MIDI file (UI)", openWorldHint=True))
 async def go_play_midi_file_ui(
     name: Annotated[str, Field(description="Filename from the MIDI depot (e.g. 'bwv543.mid').")],
 ) -> dict[str, Any]:
-    """Play a MIDI file through GrandOrgue's built-in MIDI player via UI automation.
+    """Alias of go_play_midi_file, kept for compatibility.
 
-    Uses pywinauto to click File -> Load MIDI File -> select file.
-    Requires pywinauto-mcp running.
+    The earlier version injected keystrokes into GrandOrgue's menus and could not
+    verify anything. Playback now goes through the MIDI bridge.
 
     ## Return Format
-    {"success": bool, "message": str}
-
-    ## Examples
-    go_play_midi_file_ui(name="bwv543.mid")
+    {"success": bool, "message": str, "playing": bool}
     """
-    import shutil
-
-    from grandorgue_mcp.auto_load import play_midi_via_ui
-    from grandorgue_mcp.settings_store import resolve_midi_recordings_dir
-
-    depot_path = _depot_path(name)
-    if depot_path is None or not depot_path.exists():
-        return {"success": False, "message": f"File not found in depot: {name}"}
-    midi_dir = resolve_midi_recordings_dir()
-    midi_dir.mkdir(parents=True, exist_ok=True)
-    await anyio.to_thread.run_sync(partial(shutil.copy2, str(depot_path), str(midi_dir / depot_path.name)))
-    return await play_midi_via_ui(depot_path.name, str(midi_dir))
+    return await _play_depot_midi(name)
 
 
 @mcp.tool(annotations=ToolAnnotations(title="Playback status", readOnlyHint=True, idempotentHint=True))
@@ -1189,9 +1243,10 @@ async def api_release_note(body: dict[str, Any]) -> JSONResponse:
 async def api_set_stop(body: dict[str, Any]) -> JSONResponse:
     cc = body.get("cc", 0)
     state = body.get("state", True)
+    channel = int(body.get("channel", CONTROL_CHANNEL))
     if not midi_bridge.connected:
         return JSONResponse(status_code=400, content={"success": False})
-    midi_bridge.set_stop(cc, state)
+    midi_bridge.set_stop(cc, state, channel - 1)
     return JSONResponse(content={"success": True})
 
 
@@ -1206,11 +1261,12 @@ async def api_set_crescendo(body: dict[str, Any]) -> JSONResponse:
 
 @app.post("/api/enclosure")
 async def api_set_enclosure(body: dict[str, Any]) -> JSONResponse:
-    cc = body.get("cc", 7)
+    cc = body.get("cc", 11)
     value = body.get("value", 127)
+    channel = int(body.get("channel", 15))
     if not midi_bridge.connected:
         return JSONResponse(status_code=400, content={"success": False})
-    midi_bridge.set_enclosure(cc, value)
+    midi_bridge.set_enclosure(cc, value, channel - 1)
     return JSONResponse(content={"success": True})
 
 
@@ -1241,7 +1297,11 @@ async def api_go_status() -> JSONResponse:
 async def api_go_start(body: dict[str, Any] | None = None) -> JSONResponse:
     try:
         organ_path = body.get("organ_path") if body else None
-        info = await anyio.to_thread.run_sync(partial(go_process.start, organ_path))
+        if organ_path:
+            result = await _load_organ_impl(path=organ_path)
+            await _notify_status()
+            return JSONResponse(status_code=200 if result.get("success") else 409, content=result)
+        info = await anyio.to_thread.run_sync(partial(go_process.start, None))
         if not info.running:
             return JSONResponse(
                 status_code=500,
@@ -1289,7 +1349,13 @@ async def api_load_organ(body: dict[str, Any]) -> JSONResponse:
     path = body.get("path", "")
     result = await _load_organ_impl(path, name or None)
     await _notify_status()
-    return JSONResponse(content=result)
+    return JSONResponse(status_code=200 if result.get("success") else 409, content=result)
+
+
+@app.get("/api/organ")
+async def api_organ() -> JSONResponse:
+    """The loaded organ's real manuals, stops, enclosures and MIDI map."""
+    return JSONResponse(content=await _organ_payload())
 
 
 @app.get("/api/organs/last")
@@ -1460,39 +1526,7 @@ async def api_diagnostics() -> dict[str, Any]:
      "tools": [{"name": str}], "system": {...}, "go_running": bool}
     """
     payload = await _status_payload()
-    _tool_names = [
-        "go_status",
-        "go_start",
-        "go_stop",
-        "go_midi_connect",
-        "go_midi_disconnect",
-        "go_list_midi_ports",
-        "go_play_note",
-        "go_play_chord",
-        "go_set_stop",
-        "go_set_crescendo",
-        "go_set_enclosure",
-        "go_combination",
-        "go_panic",
-        "go_load_organ",
-        "go_auto_load",
-        "go_unload_organ",
-        "go_list_organs",
-        "go_send_sysex",
-        "go_marketplace_search",
-        "go_marketplace_download",
-        "go_bach_catalog",
-        "go_play_midi_file",
-        "go_play_midi_file_ui",
-        "go_midi_playback_status",
-        "go_stop_playback",
-        "midi_depot_list",
-        "midi_depot_upload",
-        "midi_depot_download",
-        "midi_depot_delete",
-        "midi_depot_download_bach",
-        "grandorgue_shutdown",
-    ]
+    _tool_names = await _registered_tool_names()
     return {
         "status": "ok",
         "server": "grandorgue-mcp",
@@ -1530,7 +1564,7 @@ async def api_skill_content() -> JSONResponse:
 
 GRANDORGUE_ASSISTANT_PROMPT = (
     "You are the GrandOrgue console assistant. You control a GrandOrgue pipe organ "
-    "simulator through 31 MCP tools plus 3 Prefab app cards (go_status_card, "
+    "simulator through MCP tools plus 3 Prefab app cards (go_status_card, "
     "go_organs_card, go_depot_card): process control (go_status, go_start, go_stop), "
     "MIDI bridge (go_midi_connect, go_midi_disconnect, go_list_midi_ports), organ "
     "performance (go_play_note, go_play_chord, go_set_stop, go_set_crescendo, "
@@ -1566,41 +1600,7 @@ async def api_capabilities() -> JSONResponse:
         content={
             "server": "grandorgue-mcp",
             "version": "0.3.0",
-            "tools": sorted(
-                [
-                    "go_status",
-                    "go_start",
-                    "go_stop",
-                    "go_midi_connect",
-                    "go_midi_disconnect",
-                    "go_list_midi_ports",
-                    "go_play_note",
-                    "go_play_chord",
-                    "go_set_stop",
-                    "go_set_crescendo",
-                    "go_set_enclosure",
-                    "go_combination",
-                    "go_panic",
-                    "go_load_organ",
-                    "go_auto_load",
-                    "go_unload_organ",
-                    "go_list_organs",
-                    "go_send_sysex",
-                    "go_marketplace_search",
-                    "go_marketplace_download",
-                    "go_bach_catalog",
-                    "go_play_midi_file",
-                    "go_play_midi_file_ui",
-                    "go_midi_playback_status",
-                    "go_stop_playback",
-                    "midi_depot_list",
-                    "midi_depot_upload",
-                    "midi_depot_download",
-                    "midi_depot_delete",
-                    "midi_depot_download_bach",
-                    "grandorgue_shutdown",
-                ]
-            ),
+            "tools": await _registered_tool_names(),
             "features": {
                 "websocket": True,
                 "registrations": True,
@@ -1866,7 +1866,7 @@ async def api_registrations_apply(reg_id: int) -> JSONResponse:
         cc = stop.get("cc") or stop.get("midi_cc")
         state = stop.get("state", True)
         if cc is not None:
-            midi_bridge.set_stop(cc, state)
+            midi_bridge.set_stop(cc, state, int(stop.get("channel", CONTROL_CHANNEL)) - 1)
     return JSONResponse(content={"success": True, "applied": len(stops)})
 
 
@@ -1896,7 +1896,9 @@ async def ws_endpoint(ws: WebSocket) -> None:
                     midi_bridge.release_note(data.get("channel", 0), data.get("note", 60))
             elif msg_type == "stop":
                 if midi_bridge.connected:
-                    midi_bridge.set_stop(data.get("cc", 0), data.get("state", True))
+                    midi_bridge.set_stop(
+                        data.get("cc", 0), data.get("state", True), int(data.get("channel", CONTROL_CHANNEL)) - 1
+                    )
             elif msg_type == "panic":
                 if midi_bridge.connected:
                     midi_bridge.all_notes_off()

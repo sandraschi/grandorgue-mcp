@@ -170,6 +170,20 @@ export default function Marketplace() {
 }
 
 function OrganCard({ organ }: { organ: SampleSet }) {
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<string | null>(null);
+  const load = async () => {
+    setBusy(true);
+    setResult(null);
+    try {
+      const r = await api.loadOrgan(organ.name, organ.path);
+      setResult(r.message ?? (r.success ? "Loaded" : "Load failed"));
+    } catch (e) {
+      setResult(e instanceof Error ? e.message : "Load failed");
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <div className="bg-zinc-900 rounded-lg p-4 border border-zinc-800 hover:border-organ-gold/30 transition-colors">
       <div className="flex items-start justify-between gap-2">
@@ -199,9 +213,16 @@ function OrganCard({ organ }: { organ: SampleSet }) {
 
       <div className="flex gap-2 mt-3">
         {organ.installed ? (
-          <button className="flex-1 px-3 py-1 text-sm bg-organ-gold/20 text-organ-gold rounded hover:bg-organ-gold/30 transition-colors">
-            Load
-          </button>
+          <div className="flex-1 space-y-1">
+            <button
+              disabled={busy}
+              onClick={load}
+              className="w-full px-3 py-1 text-sm bg-organ-gold/20 text-organ-gold rounded hover:bg-organ-gold/30 transition-colors disabled:opacity-50"
+            >
+              {busy ? "Loading..." : "Load"}
+            </button>
+            {result && <div className="text-[10px] text-zinc-400">{result}</div>}
+          </div>
         ) : organ.url ? (
           <a
             href={organ.url}
@@ -225,9 +246,9 @@ function extendedCatalog(base: SampleSet[]): SampleSet[] {
       path: "",
       url: "https://piotrgrabowski.pl/caen/",
       description:
-        "French Romantic organ — the most famous free sample set. 4 manuals, 54 stops, magnificent Cavaille-Coll sound.",
-      manuals: 4,
-      stops: 54,
+        "French Romantic organ — the most famous free sample set.magnificent Cavaille-Coll sound.",
+      manuals: 0,
+      stops: 0,
       is_free: true,
       installed: false,
       size_hint: "~6 GB",
@@ -240,8 +261,8 @@ function extendedCatalog(base: SampleSet[]): SampleSet[] {
       url: "https://piotrgrabowski.pl/friesach/",
       description:
         "Austrian Baroque organ with crisp plenum. Excellent for Bach and North German repertoire.",
-      manuals: 3,
-      stops: 34,
+      manuals: 0,
+      stops: 0,
       is_free: true,
       installed: false,
       size_hint: "~3 GB",
@@ -254,8 +275,8 @@ function extendedCatalog(base: SampleSet[]): SampleSet[] {
       url: "https://piotrgrabowski.pl/giubiasco/",
       description:
         "Italian Baroque organ in the South German style. Bright, clear principals and flutes.",
-      manuals: 2,
-      stops: 25,
+      manuals: 0,
+      stops: 0,
       is_free: true,
       installed: false,
       size_hint: "~2 GB",
@@ -266,10 +287,9 @@ function extendedCatalog(base: SampleSet[]): SampleSet[] {
       name: "Palma",
       path: "",
       url: "https://piotrgrabowski.pl/palma/",
-      description:
-        "Spanish Baroque organ with characteristic horizontal reeds (trompeteria). 4 manuals.",
-      manuals: 4,
-      stops: 52,
+      description: "Spanish Baroque organ with characteristic horizontal reeds (trompeteria).",
+      manuals: 0,
+      stops: 0,
       is_free: true,
       installed: false,
       size_hint: "~4 GB",
@@ -282,8 +302,8 @@ function extendedCatalog(base: SampleSet[]): SampleSet[] {
       url: "https://piotrgrabowski.pl/st-omer/",
       description:
         "French Classical organ — authentic 18th-century French registration for Couperin and de Grigny.",
-      manuals: 4,
-      stops: 48,
+      manuals: 0,
+      stops: 0,
       is_free: true,
       installed: false,
       size_hint: "~5 GB",
@@ -295,8 +315,8 @@ function extendedCatalog(base: SampleSet[]): SampleSet[] {
       path: "",
       url: "https://piotrgrabowski.pl/cracov/",
       description: "Polish Romantic organ. Warm foundation stops and a beautiful Oboe solo.",
-      manuals: 2,
-      stops: 31,
+      manuals: 0,
+      stops: 0,
       is_free: true,
       installed: false,
       size_hint: "~2.5 GB",
@@ -309,8 +329,8 @@ function extendedCatalog(base: SampleSet[]): SampleSet[] {
       url: "http://familjenpalo.se/vpo/burea/",
       description:
         "Swedish Romantic church organ. Warm, intimate sound perfect for service playing.",
-      manuals: 2,
-      stops: 20,
+      manuals: 0,
+      stops: 0,
       is_free: true,
       installed: false,
       size_hint: "~2 GB",
@@ -322,8 +342,8 @@ function extendedCatalog(base: SampleSet[]): SampleSet[] {
       path: "",
       url: "http://familjenpalo.se/vpo/pitea-mhs/",
       description: "Swedish school organ — bright, clear, ideal for Bach and teaching.",
-      manuals: 2,
-      stops: 12,
+      manuals: 0,
+      stops: 0,
       is_free: true,
       installed: false,
       size_hint: "~1.5 GB",
@@ -336,8 +356,8 @@ function extendedCatalog(base: SampleSet[]): SampleSet[] {
       url: "https://piotrgrabowski.pl/melcer/",
       description:
         "Small Polish chamber organ. Intimate and manageable — perfect for home practice.",
-      manuals: 2,
-      stops: 12,
+      manuals: 0,
+      stops: 0,
       is_free: true,
       installed: false,
       size_hint: "~1 GB",

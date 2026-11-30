@@ -205,10 +205,11 @@ class MidiBridge:
         if self._out_port and self._connected:
             self._out_port.send(_make_message("note_off", channel=channel, note=note))
 
-    def set_stop(self, cc: int, state: bool) -> None:
+    def set_stop(self, cc: int, state: bool, channel: int = 0) -> None:
+        """Send a drawstop control. channel is the 0-based mido channel."""
         if self._out_port and self._connected:
             val = 127 if state else 0
-            self._out_port.send(_make_message("control_change", control=cc, value=val))
+            self._out_port.send(_make_message("control_change", channel=channel, control=cc, value=val))
             self._stop_state[str(cc)] = state
 
     def set_crescendo(self, value: int) -> None:
@@ -216,9 +217,12 @@ class MidiBridge:
             self._out_port.send(_make_message("control_change", control=CRESCENDO_CC, value=max(0, min(127, value))))
             self._crescendo = value
 
-    def set_enclosure(self, cc: int, value: int) -> None:
+    def set_enclosure(self, cc: int, value: int, channel: int = 0) -> None:
+        """Send an enclosure position (0-127). channel is the 0-based mido channel."""
         if self._out_port and self._connected:
-            self._out_port.send(_make_message("control_change", control=cc, value=max(0, min(127, value))))
+            self._out_port.send(
+                _make_message("control_change", channel=channel, control=cc, value=max(0, min(127, value)))
+            )
             self._enclosures[str(cc)] = value
 
     def trigger_combination(self, number: int) -> None:

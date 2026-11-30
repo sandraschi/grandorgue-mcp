@@ -10,6 +10,7 @@ import logging
 import os
 from typing import Any
 
+import anyio
 from fastmcp.tools import ToolResult
 from fastmcp.tools.tool import ToolAnnotations  # type: ignore[import-not-found]
 from prefab_ui.app import PrefabApp
@@ -72,7 +73,13 @@ def register_status_card_tool() -> None:
             engine_line = "Engine: stopped"
         midi_line = "MIDI bridge: connected" if midi else "MIDI bridge: disconnected"
         if organ_name != "none":
-            organ_line = f"Organ: {organ_name} ({organ.get('manuals', '?')} manuals, {organ.get('stops', '?')} stops)"
+            from grandorgue_mcp.server import organ_manager
+
+            definition = await anyio.to_thread.run_sync(organ_manager.current_definition)
+            if definition is not None:
+                organ_line = f"Organ: {organ_name} ({len(definition.manuals)} divisions, {definition.stop_count} stops)"
+            else:
+                organ_line = f"Organ: {organ_name} (definition not readable)"
         elif last:
             organ_line = f"Organ: none loaded (last: {last})"
         else:
