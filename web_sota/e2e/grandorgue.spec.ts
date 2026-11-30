@@ -16,7 +16,9 @@ test("sidebar navigation works", async ({ page }) => {
 
   await nav("/console");
   await expect(page.getByTestId("console-page")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Tutti", exact: true })).toBeVisible();
+  // No GrandOrgue (and so no organ) in CI: the console must say so instead of faking a stop list.
+  await expect(page.getByTestId("console-empty")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Tutti", exact: true })).toHaveCount(0);
 
   await nav("/library");
   await expect(page.getByRole("heading", { name: "Organ Library" })).toBeVisible();
