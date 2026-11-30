@@ -19,9 +19,10 @@
 
 ## Organ won't load
 
-- Direct path load (`go_load_organ(path=...)`) avoids UI automation.
-- UI automation needs pywinauto-mcp on :10788 (`PYWINAUTO_MCP_URL`).
-- Without it, the organ is registered and must be loaded once in the GO GUI.
+- Loading is real: the bridge closes GO and starts it with the organ path, then waits for the GO window title to show the organ (5 to 8 s for small sets, minutes for large ones). Nothing is simulated and no UI automation is involved.
+- The load result reports only what was verified. A timeout means GO did not show the organ; see GO's Log window.
+- `.organ` archives (zip packages) are not supported yet; use an unpacked ODF.
+- The per-organ MIDI map is written to GO's settings folder (`SettingPath` in GO's config) before GO starts. If GO warns that a setting was "originally created for" another organ, the file encoding or hash is wrong; report it.
 
 ## Chat says "Request failed"
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.4.0 - 2026-11-30
+
 - 2026-11-30 Stub and fake removal: real organ load/unload/status/download, stop list and MIDI map parsed from the organ definition (organ_def.py), console driven by /api/organ, per-organ .cmb written for GO, Dashboard mock KPIs and unverified catalog counts removed, Marketplace Load wired up, win32midi keystroke injection deleted. See docs/STUB_AUDIT_2026-11-30.md.
 
 - 2026-11-29 MIDI Player black screen fix: alphaTab was handed a container that also held React's

@@ -1,4 +1,4 @@
-# Tools — grandorgue-mcp (31 MCP tools + 3 Prefab app cards)
+# Tools — grandorgue-mcp (32 MCP tools + 3 Prefab app cards)
 
 All tools return `{success, message, ...}`. Full signatures: `docs/MCP_TOOLS.md`.
 
@@ -8,7 +8,7 @@ All tools return `{success, message, ...}`. Full signatures: `docs/MCP_TOOLS.md`
 `src/grandorgue_mcp/tools/prefab/`). Same domain data as `go_status`,
 `go_list_organs`, `midi_depot_list`, rendered as cards in MCP hosts that
 support Apps/Prefab (Claude Desktop) with a text fallback everywhere else.
-Registration toggle: `GRANDORGUE_PREFAB_APPS=0` skips them (31 tools).
+Registration toggle: `GRANDORGUE_PREFAB_APPS=0` skips them (32 tools).
 
 > Why flat, not portmanteau (assfix 2026-09-08 decision): the 31 `go_*` /
 > `midi_depot_*` names are the published contract (glama.json, llms-full.txt,
@@ -41,8 +41,9 @@ Registration toggle: `GRANDORGUE_PREFAB_APPS=0` skips them (31 tools).
 
 | Tool | Description |
 |---|---|
-| `go_load_organ` / `go_auto_load` / `go_unload_organ` | Load (by path/name), reload last, unload |
+| `go_load_organ` / `go_auto_load` / `go_unload_organ` | Load (restarts GO with the organ and verifies via the GO window title), reload last, unload (reports honestly that GO has no unload command) |
 | `go_list_organs` | Installed sample sets + free catalog |
+| `go_organ_stops` | The loaded organ's real manuals, stops, enclosures and MIDI map, parsed from its ODF |
 | `go_marketplace_search` / `go_marketplace_download` | Free sample set catalog |
 | `go_bach_catalog` | J.S. Bach organ works by BWV |
 

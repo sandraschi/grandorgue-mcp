@@ -109,3 +109,14 @@ For remote organ playing (different room/building):
 3. GrandOrgue on the organ PC, web console on any device
 
 Latency over LAN: ~2-5ms (negligible for organ playing).
+
+## How the bridge maps your organ (since 0.4.0)
+
+The stop list and MIDI map are no longer fixed. On every organ load the bridge parses the organ definition and writes a per-organ map into GO's .cmb settings file:
+
+- Keyboard manuals on MIDI channels 1.., pedal on channel 4 (or after the last keyboard when there are four or more), any MIDI device.
+- Stops and tremulants: Control Change on channel 16, CC 20 and up, in ODF order (value >= 127 on, <= 1 off).
+- Enclosures: channel 15, CC 11 and up.
+- go_organ_stops and GET /api/organ return the exact map for the loaded organ.
+
+The GX61 only needs to send notes on channel 1 (and 4 for pedal) to play. Status: GO's reception of MIDI from the bridge and the GX61 has not been verified by an automated test; if keys stay silent with stops pulled, open an issue with GO's Log window text.
