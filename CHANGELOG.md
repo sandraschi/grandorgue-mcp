@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.4.1 - 2026-12-02
+
+- Fix: GO ignores MIDI ports named after itself; bridge ports renamed to Organ Bridge In/Out with settings migration. Bridge auto-connects. Verified with GO's MIDI event log, panel and audio meter.
+
 ## 0.4.0 - 2026-11-30
 
 - 2026-11-30 Stub and fake removal: real organ load/unload/status/download, stop list and MIDI map parsed from the organ definition (organ_def.py), console driven by /api/organ, per-organ .cmb written for GO, Dashboard mock KPIs and unverified catalog counts removed, Marketplace Load wired up, win32midi keystroke injection deleted. See docs/STUB_AUDIT_2026-11-30.md.

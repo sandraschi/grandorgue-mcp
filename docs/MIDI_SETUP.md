@@ -18,8 +18,8 @@ uv run grandorgue-mcp
 ```
 
 The server creates two virtual MIDI ports:
-- `GrandOrgue MCP In` (GO output → our input)
-- `GrandOrgue MCP Out` (our output → GO input)
+- `Organ Bridge In` (GO output → our input)
+- `Organ Bridge Out` (our output → GO input)
 
 ## Step 2: Connect MIDI from the Dashboard
 
@@ -37,8 +37,8 @@ POST http://127.0.0.1:11010/api/midi/connect
 1. Launch GrandOrgue
 2. Go to **File → Settings... → Audio/MIDI Settings**
 3. In the **MIDI Devices** tab:
-   - Set **MIDI Input Device** to `GrandOrgue MCP Out`
-   - Set **MIDI Output Device** to `GrandOrgue MCP In`
+   - Set **MIDI Input Device** to `Organ Bridge Out`
+   - Set **MIDI Output Device** to `Organ Bridge In`
 4. Load an organ and test — pressing keys in the web console should produce sound
 
 ### Linux
@@ -46,8 +46,8 @@ POST http://127.0.0.1:11010/api/midi/connect
 1. Launch GrandOrgue
 2. Go to **File → Settings... → Audio/MIDI Settings**
 3. In the **MIDI Devices** tab:
-   - Set **MIDI Input Device** to `MCP Bridge: GrandOrgue MCP Out`
-   - Set **MIDI Output Device** to `MCP Bridge: GrandOrgue MCP In`
+   - Set **MIDI Input Device** to `MCP Bridge: Organ Bridge Out`
+   - Set **MIDI Output Device** to `MCP Bridge: Organ Bridge In`
 4. Ensure you have the ALSA sequencer running (`aconnect -l` to list ports)
 
 ### macOS
@@ -119,4 +119,14 @@ The stop list and MIDI map are no longer fixed. On every organ load the bridge p
 - Enclosures: channel 15, CC 11 and up.
 - go_organ_stops and GET /api/organ return the exact map for the loaded organ.
 
-The GX61 only needs to send notes on channel 1 (and 4 for pedal) to play. Status: GO's reception of MIDI from the bridge and the GX61 has not been verified by an automated test; if keys stay silent with stops pulled, open an issue with GO's Log window text.
+The GX61 only needs to send notes on channel 1 (and 4 for pedal) to play.
+
+## Port names must not contain "GrandOrgue" (since 0.4.1)
+
+GrandOrgue skips every MIDI port whose name contains the text GrandOrgue (GOMidiPort::IsToUse in its source, a guard against connecting to its own ports). It does this silently: the port can be listed and enabled in GO's settings and still never be opened. Up to 0.4.0 the bridge port was called "GrandOrgue MCP In", so GO never received anything from the bridge.
+
+- Bridge to GO: loopMIDI port Organ Bridge In. GO to bridge: Organ Bridge Out.
+- Old saved settings with the previous names are migrated on load.
+- The bridge opens its port by itself at startup and whenever a MIDI request arrives; no Connect click is needed.
+
+Verified 2026-12-02 on GO 3.17.3 with Burea Gravkapell: GO's own MIDI event log (Audio/MIDI > Log MIDI events) shows the bridge's notes and control changes, stops move on the GO panel, and the Windows audio meter for GrandOrgue.exe rises while a note is held (through POST /api/note as well). Not verified by me: the hardware keyboard, which needs a human to press a key.

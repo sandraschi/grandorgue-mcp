@@ -29,8 +29,8 @@
 ### 1. MIDI Bridge (`midi_bridge.py`)
 
 The core integration layer. Creates **virtual MIDI ports** on the system:
-- **Input port** ("GrandOrgue MCP In") — GO sends note/stops events here
-- **Output port** ("GrandOrgue MCP Out") — we send control messages here
+- **Input port** ("Organ Bridge In") — GO sends note/stops events here
+- **Output port** ("Organ Bridge Out") — we send control messages here
 
 GrandOrgue is configured to use these ports in its Audio/MIDI Settings.
 All MIDI communication uses standard MIDI 1.0 messages:

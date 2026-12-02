@@ -80,12 +80,17 @@ def resolve_midi_recordings_dir(settings: AppSettings | None = None) -> Path:
     return fallback
 
 
+def go_ignores_port(name: str) -> bool:
+    """True if GrandOrgue will silently skip this MIDI port (its name contains "GrandOrgue")."""
+    return "grandorgue" in name.lower()
+
+
 def _defaults() -> AppSettings:
     env_exe = os.getenv("GO_EXE_PATH")
     return AppSettings(
         go_exe_path=env_exe or DEFAULT_GO_EXE_PATH,
-        midi_input_port="GrandOrgue MCP Out",
-        midi_output_port="GrandOrgue MCP In",
+        midi_input_port="Organ Bridge Out",
+        midi_output_port="Organ Bridge In",
         config_dir=str(GO_CONFIG_DIR),
         midi_recordings_dir="",
     )
@@ -96,7 +101,13 @@ def load_settings() -> AppSettings:
     if SETTINGS_FILE.exists():
         try:
             data = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
-            return AppSettings.model_validate({**_defaults().model_dump(), **data})
+            defaults = _defaults().model_dump()
+            # GrandOrgue never opens a MIDI port whose name contains "GrandOrgue"
+            # (GOMidiPort::IsToUse), so port names saved by older versions cannot work.
+            for key in ("midi_input_port", "midi_output_port"):
+                if go_ignores_port(str(data.get(key, ""))):
+                    data[key] = defaults[key]
+            return AppSettings.model_validate({**defaults, **data})
         except (json.JSONDecodeError, OSError, ValueError):
             pass
     return _defaults()

@@ -41,7 +41,7 @@ ENCLOSURE_CCS = (1, 7, 11)
 
 
 class MidiBridge:
-    def __init__(self, go_output_name: str = "GrandOrgue MCP In", go_input_name: str = "GrandOrgue MCP Out"):
+    def __init__(self, go_output_name: str = "Organ Bridge In", go_input_name: str = "Organ Bridge Out"):
         self._go_output_name = go_output_name
         self._go_input_name = go_input_name
         self._out_port: Any | None = None
@@ -62,10 +62,29 @@ class MidiBridge:
         self._listen_thread: threading.Thread | None = None
         self._playback_thread: threading.Thread | None = None
         self._stop_playback_flag = False
+        # The bridge opens its port by itself whenever it is needed; only an
+        # explicit disconnect() switches that off (until the next connect()).
+        self._auto_connect = True
+        self._last_attempt = 0.0
+        self._connect_lock = threading.Lock()
 
     @property
     def connected(self) -> bool:
+        if not self._connected and self._auto_connect:
+            self._try_auto_connect()
         return self._connected
+
+    def _try_auto_connect(self) -> None:
+        now = time.monotonic()
+        if now - self._last_attempt < 3.0 or not self._connect_lock.acquire(blocking=False):
+            return
+        try:
+            self._last_attempt = now
+            self.connect()
+        except Exception:
+            self._connected = False
+        finally:
+            self._connect_lock.release()
 
     @property
     def input_connected(self) -> bool:
@@ -134,12 +153,14 @@ class MidiBridge:
                 self._in_port = None
 
         self._connected = self._out_port is not None
+        self._auto_connect = True
         if self._connected and self._in_port:
             self._start_listener()
         return self._connected
 
     def disconnect(self) -> None:
         self.stop_playback()
+        self._auto_connect = False
         self._connected = False
         if self._listen_thread:
             self._listen_thread.join(timeout=2)

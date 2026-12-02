@@ -69,8 +69,8 @@ class GrandOrgueProcessInfo(BaseModel):
 
 class AppSettings(BaseModel):
     go_exe_path: str = r"C:\Program Files\GrandOrgue\bin\GrandOrgue.exe"
-    midi_input_port: str = "GrandOrgue MCP Out"
-    midi_output_port: str = "GrandOrgue MCP In"
+    midi_input_port: str = "Organ Bridge Out"
+    midi_output_port: str = "Organ Bridge In"
     config_dir: str = ""
     midi_recordings_dir: str = ""  # empty = auto-detect (see settings_store.resolve_midi_recordings_dir)
 

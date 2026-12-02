@@ -25,8 +25,16 @@ def _connected_bridge() -> tuple[MidiBridge, FakePort]:
     return b, port
 
 
+def test_auto_connect_is_off_after_explicit_disconnect():
+    b, _ = _connected_bridge()
+    b._out_port = None
+    b.disconnect()
+    assert b.connected is False
+    assert b._auto_connect is False
+
+
 def test_disconnected_bridge_sends_nothing():
-    b = MidiBridge()
+    b = MidiBridge("no such port 7f3a", "no such port 7f3b")
     b.play_note(0, 60)
     b.set_stop(21, True)
     b.all_notes_off()

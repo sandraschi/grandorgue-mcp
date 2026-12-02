@@ -184,10 +184,10 @@ export default function Dashboard() {
           role="alert"
           className="rounded-lg border border-amber-700 bg-amber-950 px-4 py-3 text-sm text-amber-200"
         >
-          The bridge is sending MIDI, but GrandOrgue is not listening on the "GrandOrgue MCP In"
-          port, so nothing you play here will sound. Close GrandOrgue and use Start here (the
-          console adds the port to GrandOrgue for you), or enable "GrandOrgue MCP In" under
-          GrandOrgue Settings, MIDI Devices.
+          The bridge is sending MIDI, but GrandOrgue is not listening on the "Organ Bridge In" port,
+          so nothing you play here will sound. Close GrandOrgue and use Start here (the console adds
+          the port to GrandOrgue for you), or enable "Organ Bridge In" under GrandOrgue Settings,
+          MIDI Devices.
         </div>
       )}
 

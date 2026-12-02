@@ -17,7 +17,7 @@ def test_adds_device_with_nonzero_count() -> None:
     out, changed = add_midi_input_device(BASE)
     assert changed
     assert "Count=3" in out
-    assert "Device003=winmm: GrandOrgue MCP In\n" in out
+    assert "Device003=winmm: Organ Bridge In\n" in out
     assert "Device003Enabled=Y" in out
     assert out.index("Device003=") < out.index("[MIDIOut]")
     assert "\n\n[MIDIOut]" in out
@@ -33,7 +33,7 @@ def test_idempotent() -> None:
 def test_enables_disabled_device() -> None:
     text = BASE.replace("Count=2", "Count=3").replace(
         "\n[MIDIOut]",
-        "Device003=winmm: GrandOrgue MCP In\nDevice003Enabled=N\n\n[MIDIOut]",
+        "Device003=winmm: Organ Bridge In\nDevice003Enabled=N\n\n[MIDIOut]",
     )
     out, changed = add_midi_input_device(text)
     assert changed
@@ -51,3 +51,14 @@ def test_preserves_crlf() -> None:
 def test_no_midiin_section_is_noop() -> None:
     text = "[General]\nA=1\n"
     assert add_midi_input_device(text) == (text, False)
+
+
+def test_go_ignores_ports_named_after_itself() -> None:
+    from grandorgue_mcp.go_process import MCP_MIDI_PORT
+    from grandorgue_mcp.settings_store import _defaults, go_ignores_port
+
+    assert go_ignores_port("GrandOrgue MCP In")
+    assert not go_ignores_port(MCP_MIDI_PORT)
+    d = _defaults()
+    assert not go_ignores_port(d.midi_input_port)
+    assert not go_ignores_port(d.midi_output_port)

@@ -54,3 +54,7 @@ Fixed and verified live against GrandOrgue 3.17.3 with the Burea Gravkapell samp
 - Dashboard MOCK KPIs removed, Marketplace stop and manual counts for unverified catalog entries removed, the dead Load button now loads, AppleDouble depot files hidden, keystroke injection (win32midi) deleted.
 
 Not proven: that GO produces sound from MIDI sent by the bridge or the GX61. Screenshot diffs, the Windows per-process audio meter and GO's own level meter all read zero, but none of them passed a positive control, so this is neither confirmed nor ruled out.
+
+## Update 2026-12-02: MIDI silence root cause found and fixed
+
+GO ignores MIDI ports whose name contains "GrandOrgue" and the bridge port was named "GrandOrgue MCP In". Second cause: the bridge never opened its port unless Connect was clicked, and the web keyboard swallowed the resulting HTTP 400. Both fixed in 0.4.1 (ports renamed to Organ Bridge In/Out, auto-connect). Bridge to GO is now verified with GO's MIDI event log, the panel and the audio meter. Lesson for detectors: posted mouse clicks must go to the inner panel child window, and GO's MIDI event log is the ground truth for reception.

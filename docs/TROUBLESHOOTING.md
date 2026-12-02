@@ -15,6 +15,7 @@
 
 - `go_list_midi_ports` first; port names must match GO's MIDI settings
   (see `docs/MIDI_SETUP.md`). Disconnect before renaming ports in Settings.
+- No sound although everything says connected: the port name must not contain `GrandOrgue`; GO silently skips such ports. Use `Organ Bridge In` / `Organ Bridge Out`. To see what GO really receives, tick Audio/MIDI > Log MIDI events in GO and watch its Log window.
 - rtmidi needs no cables — ports are virtual.
 
 ## Organ won't load

@@ -35,7 +35,7 @@ def _tasklist_exe() -> str:
     return str(os.path.join(system_root, "System32", "tasklist.exe"))
 
 
-MCP_MIDI_PORT = "GrandOrgue MCP In"
+MCP_MIDI_PORT = "Organ Bridge In"
 _TITLE_RE = re.compile(r"^GrandOrgue v[\w.\-]+ - (?P<organ>.+)$")
 _WM_CLOSE = 0x0010
 

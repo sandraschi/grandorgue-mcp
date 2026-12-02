@@ -1,9 +1,8 @@
-# grandorgue-mcp v0.4.0 - 2026-11-30
+# grandorgue-mcp v0.4.1 - 2026-12-02
 
-Stubs and fakes replaced with real behaviour (see docs/STUB_AUDIT_2026-11-30.md).
+MIDI actually reaches GrandOrgue now.
 
-- Real organ load, status, unload and download; status comes from GO's window title.
-- Stop list and MIDI map parsed from the organ definition; written to GO's per-organ .cmb; new tool go_organ_stops and GET /api/organ.
-- Console renders the loaded organ's real stops and says so when none is loaded.
-- Removed: mock KPIs, unverified catalog counts, keystroke injection. Marketplace Load now works.
-- Known gap: GO's reception of MIDI is not verified by an automated test.
+- Root cause of the silent console: GrandOrgue never opens a MIDI port whose name contains "GrandOrgue". The bridge port was "GrandOrgue MCP In". Ports are now Organ Bridge In and Organ Bridge Out (create both in loopMIDI); old saved settings are migrated.
+- The bridge connects by itself at startup and on demand; previously every note returned HTTP 400 until Connect was clicked.
+- Verified end to end against GO 3.17.3: GO's MIDI event log, moving stops and keys on the panel, audio meter.
+- Hardware keyboards are opened by GO directly and are not part of this fix.

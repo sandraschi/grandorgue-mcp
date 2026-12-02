@@ -329,11 +329,11 @@ export default function Settings() {
           <li>
             On the MIDI Devices tab, set{" "}
             <strong className="text-zinc-300">MIDI Input Device</strong> to{" "}
-            <code className="text-organ-gold">{midiInputPort || "GrandOrgue MCP Out"}</code>.
+            <code className="text-organ-gold">{midiInputPort || "Organ Bridge Out"}</code>.
           </li>
           <li>
             Set <strong className="text-zinc-300">MIDI Output Device</strong> to{" "}
-            <code className="text-organ-gold">{midiOutputPort || "GrandOrgue MCP In"}</code>.
+            <code className="text-organ-gold">{midiOutputPort || "Organ Bridge In"}</code>.
           </li>
           <li>Load an organ via File → Load, then play keys from the Console page.</li>
         </ol>

@@ -27,7 +27,7 @@ Gracefully terminate GrandOrgue.
 ### `go_midi_connect()`
 Create virtual MIDI ports and open the bridge.
 ```
-→ {"success": true, "ports": {"input": "GrandOrgue MCP In", "output": "GrandOrgue MCP Out"}}
+→ {"success": true, "ports": {"input": "Organ Bridge In", "output": "Organ Bridge Out"}}
 ```
 
 ### `go_midi_disconnect()`
