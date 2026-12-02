@@ -1,0 +1,32 @@
+
+> grandorgue-mcp-sota@0.1.0 dev
+> vite --port 11011 --host 127.0.0.1 --strictPort
+
+
+  [32m[1mVITE[22m v5.4.21[39m  [2mready in [0m[1m697[22m[2m[0m ms[22m
+
+  [32m➜[39m  [1mLocal[22m:   [36mhttp://127.0.0.1:[1m11011[22m/[39m
+[2m[32m  ➜[39m[22m[2m  press [22m[1mh + enter[22m[2m to show help[22m
+[2m10:43:26 PM[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/api/client.ts[22m
+[2m10:43:26 PM[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/api/client.ts[22m
+[2m10:43:26 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/Dashboard.tsx, /src/index.css[22m
+[2m10:43:32 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/Dashboard.tsx, /src/index.css[22m
+[2m10:43:41 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/Dashboard.tsx, /src/index.css[22m
+[2m11:18:27 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/MidiPlayer.tsx, /src/index.css[22m
+[2m11:18:28 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/MidiPlayer.tsx, /src/index.css[22m
+[2m11:19:48 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/MidiPlayer.tsx, /src/index.css[22m
+[2m11:20:14 PM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/MidiPlayer.tsx, /src/index.css[22m
+[2m2:08:37 AM[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/api/client.ts[22m
+[2m2:08:37 AM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/OrganConsole.tsx, /src/index.css[22m
+[2m2:08:37 AM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/StopPanel.tsx, /src/index.css[22m
+[2m2:08:54 AM[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/api/client.ts[22m
+[2m2:09:07 AM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/Dashboard.tsx, /src/index.css[22m
+[2m2:09:50 AM[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/api/client.ts[22m
+[2m2:09:50 AM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/Marketplace.tsx, /src/index.css[22m
+[2m2:14:48 AM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/OrganConsole.tsx, /src/index.css[22m
+[2m2:14:48 AM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/StopPanel.tsx, /src/index.css[22m
+[2m2:15:16 AM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/Dashboard.tsx, /src/index.css[22m
+[2m2:15:16 AM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/OrganConsole.tsx, /src/index.css[22m
+[2m2:15:16 AM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/StopPanel.tsx, /src/index.css[22m
+[2m2:15:16 AM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/Dashboard.tsx, /src/index.css[22m
+[2m2:15:16 AM[22m [36m[1m[vite][22m[39m [32mhmr update [39m[2m/src/components/Marketplace.tsx, /src/index.css[22m
