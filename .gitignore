@@ -26,3 +26,7 @@ native/gen/
 native/resources/
 mcpb/src/
 reports/
+
+# editor and agent backup files
+*.bak-*
+*.bak_*
