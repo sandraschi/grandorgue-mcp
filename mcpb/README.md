@@ -4,18 +4,18 @@ Control GrandOrgue pipe organ: MIDI bridge, stops, pistons, manuals, sample sets
 
 ## Usage
 
-Add to \claude_desktop_config.json\:
-\\\json
+Add to `claude_desktop_config.json`:
+```json
 {
   "mcpServers": {
     "grandorgue-mcp": {
       "command": "uv",
-      "args": ["run", "--directory", "\D:\Dev\repos\grandorgue-mcp", "python", "-m", "grandorgue_mcp"],
-      "env": { "PYTHONPATH": "\D:\Dev\repos\grandorgue-mcp/src" }
+      "args": ["run", "--directory", "${__dirname}", "python", "-m", "grandorgue_mcp"],
+      "env": { "PYTHONPATH": "${__dirname}/src" }
     }
   }
 }
-\\\
+```
 
 ## Tools
 
