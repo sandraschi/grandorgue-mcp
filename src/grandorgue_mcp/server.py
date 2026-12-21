@@ -47,7 +47,13 @@ from grandorgue_mcp.settings_store import (
     settings_payload,
 )
 
-PORT = int(_os.getenv("PORT", "11010"))
+
+def resolve_port(environ) -> int:
+    """HTTP port: fleet-wide MCP_PORT, then PORT, then 11010."""
+    return int(environ.get("MCP_PORT") or environ.get("PORT") or "11010")
+
+
+PORT = resolve_port(_os.environ)
 HOST = _os.getenv("HOST", "127.0.0.1")
 
 mcp = FastMCP("grandorgue-mcp")
