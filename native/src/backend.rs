@@ -17,7 +17,7 @@ const BACKEND_NAME: &str = "grandorgue-mcp-backend.exe";
 // Operator backend port (claimed as grandorgue-mcp-native). Never the dev backend (11010) or
 // frontend (11011) port: the installed app and `start.ps1` must run side by side. Keep in sync
 // with native/build.ps1 (VITE_API_BASE).
-const BACKEND_PORT: u16 = 11244;
+const BACKEND_PORT: u16 = 11298;
 const BACKEND_TAG: &str = "grandorgue-mcp-backend-x86_64-pc-windows-msvc.exe";
 const ENV_PORT: &str = "MCP_PORT";
 const ENV_HOST: &str = "MCP_HOST";

@@ -3,7 +3,7 @@
   "install_dir": "%LOCALAPPDATA%\\GrandOrgue MCP",
   "operator_exe": "grandorgue-mcp-native.exe",
   "backend_process_names": ["grandorgue-mcp-operator", "grandorgue-mcp-backend"],
-  "backend_port": 11010,
+  "backend_port": 11298,
   "frontend_port": 11011,
   "health_path": "/api/v1/health",
   "nav_routes": [

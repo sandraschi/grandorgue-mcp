@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Changed: the installed app's backend port is now 11298 (was 11244, which the forgejo container uses). Registered as `grandorgue-mcp-native`. The installer smoke test config checked the dev port 11010 and now checks 11298. Installed copies keep 11244 until a new installer is built.
+
 ## 0.4.1 - 2026-12-02
 
 - Fix: GO ignores MIDI ports named after itself; bridge ports renamed to Organ Bridge In/Out with settings migration. Bridge auto-connects. Verified with GO's MIDI event log, panel and audio meter.
