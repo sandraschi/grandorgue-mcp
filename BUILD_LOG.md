@@ -1,5 +1,25 @@
 # Build Log
 
+## 2026-12-26 - v0.4.2
+
+Result: built and smoke-tested. `dist/grandorgue-mcp-0.4.2-setup.exe` (31 MB, sha256 prefix
+`10519d2e7cf0`), `dist/grandorgue-mcp-0.4.2.mcpb` (84 KB), `dist/install.ps1`. First installer
+released on GitHub.
+
+| Problem | Fix |
+|---------|-----|
+| No check of the frozen backend before bundling. | `native/build.ps1` starts it: `/health`, version, MIDI outputs, stdio handshake. |
+| `free_port` killed whatever program held the port and could ask for admin rights. | Only `grandorgue-mcp-backend.exe` by name. |
+| CUA run 1: backend not reachable. Upgrading over 0.3.0 left a June backend exe beside the shell, and `backend.rs` tried that path first (`Failed to load Python DLL`). | Only `resources/` is searched. TAURI_PRODUCTION_PITFALLS.md row 19. |
+| Backend output was discarded, so a crash on start was invisible. | Written to `backend-spawn.log`. This showed the row above. |
+| CUA script v13, no request log. | v18 and `GET /api/v1/request-log`. |
+
+Checklist deviation: the CSP is unset (`null`), so nothing is blocked, but nothing is restricted either.
+
+Verification: `.mcpb` from a clean unpack `STDIO OK, 35 tools`; frozen backend 0.4.2, 35 tools, MIDI
+ports listed; CUA on the shipped installer as an upgrade over 0.3.0: 12/12, 21 pages, 509 backend
+requests. No organ was played in this test.
+
 ## 2026-10-06 - NSIS rebuild after dead-spawn-path fix
 
 Result: `dist/GrandOrgue MCP_0.3.0_x64-setup.exe` (30.7 MiB). Frozen backend smoke test on the
