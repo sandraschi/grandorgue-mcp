@@ -42,12 +42,10 @@ fn log_line(app: &AppHandle, message: &str) {
     }
 }
 
+/// Only `resources/`: installs up to 0.3 left a backend exe beside the shell, and an upgrade
+/// does not remove it. Starting that stale copy leaves the app without a backend.
 fn resolve_bundled_backend(app: &AppHandle) -> Result<PathBuf, String> {
     let mut tried = Vec::new();
-    if let Ok(path) = app.path().resolve(BACKEND_NAME, BaseDirectory::Resource) {
-        tried.push(path.display().to_string());
-        if path.exists() { return Ok(path); }
-    }
     let resources_path = format!("resources/{BACKEND_NAME}");
     if let Ok(path) = app.path().resolve(&resources_path, BaseDirectory::Resource) {
         tried.push(path.display().to_string());
