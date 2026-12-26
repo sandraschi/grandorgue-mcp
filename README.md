@@ -21,7 +21,8 @@ Built for the GrandOrgue community with gratitude for decades of free organ simu
 
 ## Contents
 
-- [Quick Start](#quick-start)
+- [Download](#download-042)
+- [Quick Start](#quick-start-from-source)
 - [Documentation](#documentation)
   - [README.md](README.md) — this file, overview and quick start
   - [docs/GRANDORGUE_GUIDE.md](docs/GRANDORGUE_GUIDE.md) — what GrandOrgue is, history of PC organ simulation, Hauptwerk comparison
@@ -36,7 +37,26 @@ Built for the GrandOrgue community with gratitude for decades of free organ simu
 
 ---
 
-## Quick Start
+## Download (0.4.2)
+
+From [Releases](https://github.com/sandraschi/grandorgue-mcp/releases/latest). Every option needs
+[GrandOrgue](https://github.com/GrandOrgue/grandorgue/releases) itself and, on Windows, two
+[loopMIDI](https://www.tobias-erichsen.de/software/loopmidi.html) ports (see [docs/MIDI_SETUP.md](docs/MIDI_SETUP.md)).
+
+- **Windows desktop app**: `grandorgue-mcp-0.4.2-setup.exe`. The web console and its backend in one
+  per-user install, no Python or Node needed. The installer is **not code-signed**: Windows
+  SmartScreen shows a warning, choose *More info* > *Run anyway*. The installed app uses
+  `127.0.0.1:11298`, so it runs beside a source checkout on 11010.
+- **Claude Desktop (Windows) extension**, Claude Desktop only:
+  ```powershell
+  irm https://github.com/sandraschi/grandorgue-mcp/releases/latest/download/install.ps1 | iex
+  ```
+  or open `grandorgue-mcp-0.4.2.mcpb`. Quit Claude Desktop from the tray and restart it afterwards.
+  The 0.4.1 bundle does not start; install this one over it.
+
+---
+
+## Quick Start (from source)
 
 ### Prerequisites
 
@@ -101,6 +121,7 @@ cd web_sota && bun run dev
 |------|---------|
 | 11010 | Backend (HTTP mode) — FastMCP 3.4 (`/mcp`) + FastAPI REST + WebSocket `/ws` |
 | 11011 | Frontend — Vite React SPA, proxies `/api` → 11010 |
+| 11298 | Backend of the installed desktop app |
 
 ---
 

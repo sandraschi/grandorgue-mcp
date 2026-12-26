@@ -1,8 +1,12 @@
 # Changelog — grandorgue-mcp
 
-## Unreleased
+## 0.4.2 - 2026-12-26
 
-- Changed: the installed app's backend port is now 11298 (was 11244, which the forgejo container uses). Registered as `grandorgue-mcp-native`. The installer smoke test config checked the dev port 11010 and now checks 11298. Installed copies keep 11244 until a new installer is built.
+- Fix: the Claude Desktop extension did not start (its launch path used a variable Claude Desktop does not expand). The bundle is now started in a clean environment before every release.
+- Added: Windows desktop installer, the first on GitHub. The build refuses to ship a backend that does not answer over HTTP and stdio, reports another version, or cannot list MIDI ports.
+- Changed: on start the desktop app stops only an old copy of its own backend. It used to stop whatever program held its port, and could ask for administrator rights to do so.
+- Fix: diagnostics and capabilities reported version 0.3.0.
+- Changed: the installed app's backend port is now 11298 (was 11244, which the forgejo container uses). Registered as `grandorgue-mcp-native`. The installer smoke test config checked the dev port 11010 and now checks 11298.
 
 ## 0.4.1 - 2026-12-02
 
