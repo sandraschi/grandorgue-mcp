@@ -32,6 +32,7 @@ from fastmcp import FastMCP
 from fastmcp.tools.tool import ToolAnnotations  # type: ignore[import-not-found]
 from pydantic import Field
 
+from grandorgue_mcp import __version__
 from grandorgue_mcp.auto_load import load_last_organ, save_last_organ
 from grandorgue_mcp.bach_catalog import search_bach
 from grandorgue_mcp.go_process import go_process
@@ -39,6 +40,8 @@ from grandorgue_mcp.midi_bridge import midi_bridge
 from grandorgue_mcp.models import AppSettings
 from grandorgue_mcp.organ_def import CONTROL_CHANNEL, Control
 from grandorgue_mcp.organ_manager import FREE_SAMPLE_SET_SOURCES, organ_manager
+from grandorgue_mcp.request_log import record_request
+from grandorgue_mcp.request_log import router as request_log_router
 from grandorgue_mcp.settings_store import (
     GO_CONFIG_DIR,
     load_settings,
@@ -1057,7 +1060,7 @@ async def _kill_after_delay() -> None:
 #    streamable-HTTP session manager; without it every /mcp request fails) ---
 
 mcp_app = mcp.http_app(path="/")
-app = FastAPI(title="GrandOrgue MCP Server", version="0.2.0", lifespan=mcp_app.lifespan)
+app = FastAPI(title="GrandOrgue MCP Server", version=__version__, lifespan=mcp_app.lifespan)
 
 _tauri_desktop = _os.environ.get("GRANDORGUE_TAURI", "").lower() in ("1", "true", "yes")
 app.add_middleware(
@@ -1087,6 +1090,10 @@ app.add_middleware(
 _apps_router = APIRouter(prefix="/api")
 register_apps_routes(_apps_router)
 app.include_router(_apps_router)
+
+# Backend-receipt oracle for the installer smoke test (scripts/cua-smoke.py).
+app.middleware("http")(record_request)
+app.include_router(request_log_router)
 
 
 @app.get("/health")
@@ -1536,7 +1543,7 @@ async def api_diagnostics() -> dict[str, Any]:
     return {
         "status": "ok",
         "server": "grandorgue-mcp",
-        "version": "0.3.0",
+        "version": __version__,
         "tool_count": len(_tool_names),
         "tools": [{"name": n} for n in sorted(_tool_names)],
         "system": {"windows": True},
@@ -1605,7 +1612,7 @@ async def api_capabilities() -> JSONResponse:
     return JSONResponse(
         content={
             "server": "grandorgue-mcp",
-            "version": "0.3.0",
+            "version": __version__,
             "tools": await _registered_tool_names(),
             "features": {
                 "websocket": True,

@@ -30,3 +30,5 @@ reports/
 # editor and agent backup files
 *.bak-*
 *.bak_*
+logs/
+cua-reports/

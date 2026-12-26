@@ -1,5 +1,5 @@
 use std::fs::{self, OpenOptions};
-use std::io::Write;
+use std::io::{BufRead, BufReader, Write};
 use std::net::{SocketAddr, TcpStream};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
@@ -69,74 +69,28 @@ pub fn materialize_backend(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(clean)
 }
 
-/// Multi-layer kill, then poll until the port is actually free.
-/// Runs inside the native process itself, so every native-image kill excludes our own PID.
-fn free_port(port: u16) -> bool {
+fn free_port(_port: u16) -> bool {
     #[cfg(windows)]
     {
-        let self_pid = std::process::id();
-        let img_kill = format!(
-            "Stop-Process -Name 'grandorgue-mcp-backend' -Force -ErrorAction SilentlyContinue; \
-             Get-Process -Name 'grandorgue-mcp-native' -ErrorAction SilentlyContinue \
-             | Where-Object {{ $_.Id -ne {self_pid} }} | Stop-Process -Force -ErrorAction SilentlyContinue; \
-             taskkill /F /IM grandorgue-mcp-backend.exe /T 2>$null"
-        );
-        let port_kill = format!(
-            "Get-NetTCPConnection -LocalPort {port} -ErrorAction SilentlyContinue \
-            | ForEach-Object {{ taskkill /F /PID $_.OwningProcess /T 2>$null }}"
-        );
-        for script in [&img_kill, &port_kill] {
-            let _ = Command::new("powershell.exe")
-                .args(["-NoProfile", "-Command", script])
-                .stdout(Stdio::null()).stderr(Stdio::null())
-                .status();
-        }
-
-        let poll_script = format!(
-            "if (Get-NetTCPConnection -LocalPort {port} -ErrorAction SilentlyContinue) {{ 1 }} else {{ 0 }}"
-        );
-        for i in 0..240 {
-            let occupied = Command::new("powershell.exe")
-                .args(["-NoProfile", "-Command", &poll_script])
-                .stdout(Stdio::piped()).stderr(Stdio::null())
-                .output()
-                .ok()
-                .and_then(|o| String::from_utf8(o.stdout).ok())
-                .and_then(|s| s.trim().parse::<u32>().ok())
-                .unwrap_or(1);
-            if occupied == 0 {
-                return true;
-            }
-            if i == 5 {
-                for script in [&img_kill, &port_kill] {
-                    let _ = Command::new("powershell.exe")
-                        .args(["-NoProfile", "-Command", script])
-                        .stdout(Stdio::null()).stderr(Stdio::null())
-                        .status();
-                }
-            }
-            if i == 15 {
-                // Still held (likely an elevated orphan): one UAC-elevated kill.
-                let elevated = format!(
-                    "Start-Process powershell -Verb RunAs -WindowStyle Hidden -ArgumentList \
-                     '-NoProfile -Command \"Stop-Process -Name grandorgue-mcp-backend -Force -ErrorAction SilentlyContinue; \
-                     taskkill /F /IM grandorgue-mcp-backend.exe /T 2>$null; \
-                     Get-NetTCPConnection -LocalPort {port} -ErrorAction SilentlyContinue | \
-                     ForEach-Object {{ taskkill /F /PID $_.OwningProcess /T 2>$null }}\"'"
-                );
-                let _ = Command::new("powershell.exe")
-                    .args(["-NoProfile", "-Command", &elevated])
-                    .stdout(Stdio::null()).stderr(Stdio::null())
-                    .status();
-            }
-            thread::sleep(Duration::from_secs(1));
-        }
-        false
+        // Kill stale BACKENDS only, by image name. Never this app's own image
+        // (grandorgue-mcp-native: it would kill itself) and never "whatever owns
+        // the port" (that killed unrelated processes fleet-wide, pitfalls #2).
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        let _ = Command::new("taskkill.exe")
+            .args(["/F", "/T", "/IM", BACKEND_NAME])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .creation_flags(CREATE_NO_WINDOW)
+            .status();
+        thread::sleep(Duration::from_millis(500));
     }
-    #[cfg(not(windows))]
-    {
-        let _ = port;
-        true
+    true
+}
+
+fn pipe_to_log<R: std::io::Read + Send + 'static>(stream: R, app: AppHandle) {
+    for line in BufReader::new(stream).lines().map_while(Result::ok) {
+        log_line(&app, &line);
     }
 }
 
@@ -150,7 +104,7 @@ fn stop_managed_child(state: &BackendProcess) {
 pub fn spawn_backend(app: AppHandle, state: &BackendProcess) -> Result<String, String> {
     stop_managed_child(state);
     if !free_port(BACKEND_PORT) {
-        let msg = format!("Could not free port {BACKEND_PORT} after 240s");
+        let msg = format!("Could not free port {BACKEND_PORT}");
         log_line(&app, &msg);
         return Err(msg);
     }
@@ -166,8 +120,8 @@ pub fn spawn_backend(app: AppHandle, state: &BackendProcess) -> Result<String, S
         .env("HOST", "127.0.0.1")
         .env(ENV_HOST, "127.0.0.1")
         .env(ENV_TAURI, "1")
-        .stdout(Stdio::null())
-        .stderr(Stdio::null());
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
 
     #[cfg(windows)]
     {
@@ -176,11 +130,22 @@ pub fn spawn_backend(app: AppHandle, state: &BackendProcess) -> Result<String, S
         command.creation_flags(CREATE_NO_WINDOW);
     }
 
-    let child = command
+    let mut child = command
         .spawn()
         .map_err(|e| format!("Failed to spawn {}: {e}", backend_path.display()))?;
 
+    // Backend output goes to backend-spawn.log, so a crash on start is diagnosable.
+    let stdout = child.stdout.take();
+    let stderr = child.stderr.take();
     state.0.lock().unwrap().replace(child);
+    if let Some(out) = stdout {
+        let handle = app.clone();
+        thread::spawn(move || pipe_to_log(out, handle));
+    }
+    if let Some(err) = stderr {
+        let handle = app.clone();
+        thread::spawn(move || pipe_to_log(err, handle));
+    }
 
     let addr = SocketAddr::from_str(&format!("127.0.0.1:{BACKEND_PORT}")).unwrap();
     let app_health = app.clone();

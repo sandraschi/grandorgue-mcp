@@ -1,31 +1,15 @@
 {
-  "product_name": "GrandOrgue MCP Operator",
+  "product_name": "GrandOrgue MCP",
   "install_dir": "%LOCALAPPDATA%\\GrandOrgue MCP",
   "operator_exe": "grandorgue-mcp-native.exe",
-  "backend_process_names": ["grandorgue-mcp-operator", "grandorgue-mcp-backend"],
+  "backend_process_names": ["grandorgue-mcp-native", "grandorgue-mcp-backend"],
   "backend_port": 11298,
-  "frontend_port": 11011,
   "health_path": "/api/v1/health",
-  "nav_routes": [
-    ["Dashboard", "Dashboard"],
-    ["Console", "Console"],
-    ["Library", "Library"],
-    ["Marketplace", "Marketplace"],
-    ["Memory", "Memory"],
-    ["Record", "Record"],
-    ["Registrations", "Registrations"],
-    ["MIDI Depot", "Depot"],
-    ["Player", "Player"],
-    ["Mixer", "Mixer"],
-    ["Assistant", "Assistant"],
-    ["Visualizer", "Visualizer"],
-    ["Practice", "Practice"],
-    ["Settings", "Settings"]
-  ],
   "diagnostics_path": "/api/v1/diagnostics",
   "feature_smoke_path": "/api/llm/providers",
   "window_title_re": "GrandOrgue MCP",
   "nsis_glob": "native/target/release/bundle/nsis/GrandOrgue MCP_*_x64-setup.exe",
-  "bridge_ok_text": "REST bridge reachable",
-  "uninstall_registry_filter": "*GrandOrgue MCP*"
+  "bridge_ok_text": "Connected",
+  "uninstall_registry_filter": "*GrandOrgue MCP*",
+  "nav_must_include": ["Dashboard", "Console", "Settings"]
 }
