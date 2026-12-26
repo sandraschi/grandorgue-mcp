@@ -18,11 +18,8 @@ run-stdio:
 serve:
     $env:MCP_TRANSPORT = "http"; uv run grandorgue-mcp
 
-# Build the mcpb bundle (staged from canonical src/).
-# NOTE: the vendored `mcpb-pack` recipe (fleet.just -> mcpb/pack.ps1) cannot
-# work here: make-mcpb.ps1 wipes + re-scaffolds mcpb/ on every run, so no
-# pack.ps1 can survive inside it. `just mcpb` is the working path (flagged
-# as a fleet-template gap — fleet.just should call scripts/mcpb-pack.ps1).
+# Build the mcpb bundle (staged from canonical src/). Same as `just mcpb-pack`:
+# both run scripts/mcpb-pack.ps1 -> fleet-mcpb-pack.ps1.
 mcpb:
     powershell.exe -NoProfile -ExecutionPolicy Bypass -File "{{REPO}}/scripts/mcpb-pack.ps1"
 

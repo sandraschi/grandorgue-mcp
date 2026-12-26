@@ -48,7 +48,7 @@ CI mirrors this in `.github/workflows/ci.yml` (includes pyright).
 ## Native / packaging
 
 - `just build-native` — PyInstaller backend + Tauri NSIS (`native/`).
-- `just mcpb` / `just mcpb-pack` — fleet `make-mcpb.ps1`, fresh-stages
+- `just mcpb` / `just mcpb-pack` - fleet `fleet-mcpb-pack.ps1`, fresh-stages
   `src/grandorgue_mcp/` into `mcpb/src/` before pack. Never edit `mcpb/src/`.
 
 Onboarding: N/A is **not** claimed — a GrandOrgue install + sample set is
