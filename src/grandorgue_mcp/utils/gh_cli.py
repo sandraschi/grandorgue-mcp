@@ -34,6 +34,22 @@ def _get_gh_path() -> str:
 def _no_prompt_env() -> dict:
     """Build env dict that prevents all interactive prompts / credential UI / browser launches."""
     env = os.environ.copy()
+    # gh runs git to find the repo; an inherited GIT_DIR or index would point it at another one (BUG-090).
+    hijack_vars = {
+        "GIT_DIR",
+        "GIT_WORK_TREE",
+        "GIT_INDEX_FILE",
+        "GIT_COMMON_DIR",
+        "GIT_PREFIX",
+        "GIT_NAMESPACE",
+        "GIT_OBJECT_DIRECTORY",
+        "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+        "GIT_CEILING_DIRECTORIES",
+    }
+    hijack_prefixes = ("GIT_CONFIG_COUNT", "GIT_CONFIG_KEY_", "GIT_CONFIG_VALUE_")
+    for name in list(env):
+        if name in hijack_vars or name.startswith(hijack_prefixes):
+            del env[name]
     env["GH_PROMPT_DISABLED"] = "1"
     env["GH_NO_UPDATE_NOTIFIER"] = "1"
     env["GIT_TERMINAL_PROMPT"] = "0"
