@@ -1,6 +1,6 @@
 use std::fs::{self, OpenOptions};
 use std::io::{BufRead, BufReader, Write};
-use std::net::{SocketAddr, TcpStream};
+use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::str::FromStr;
@@ -67,23 +67,32 @@ pub fn materialize_backend(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(clean)
 }
 
-fn free_port(_port: u16) -> bool {
+/// Stops stale backends by image name, then waits up to 10 s for the port.
+/// Never kills by port: the holder can be an unrelated program (TAURI_PRODUCTION_PITFALLS 15).
+/// Returns false if the port is still taken.
+fn free_port(port: u16, stale_images: &[&str]) -> bool {
     #[cfg(windows)]
     {
-        // Kill stale BACKENDS only, by image name. Never this app's own image
-        // (grandorgue-mcp-native: it would kill itself) and never "whatever owns
-        // the port" (that killed unrelated processes fleet-wide, pitfalls #2).
         use std::os::windows::process::CommandExt;
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        let _ = Command::new("taskkill.exe")
-            .args(["/F", "/T", "/IM", BACKEND_NAME])
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .creation_flags(CREATE_NO_WINDOW)
-            .status();
+        // The filter spares this process, should an image name ever match the shell itself.
+        let not_me = format!("PID ne {}", std::process::id());
+        for image in stale_images {
+            let _ = Command::new("taskkill.exe")
+                .args(["/F", "/T", "/FI", &not_me, "/IM", image])
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .creation_flags(CREATE_NO_WINDOW)
+                .status();
+        }
+    }
+    for _ in 0..20 {
+        if TcpListener::bind(("127.0.0.1", port)).is_ok() {
+            return true;
+        }
         thread::sleep(Duration::from_millis(500));
     }
-    true
+    false
 }
 
 fn pipe_to_log<R: std::io::Read + Send + 'static>(stream: R, app: AppHandle) {
@@ -114,8 +123,8 @@ pub fn stop_managed_child(state: &BackendProcess) {
 
 pub fn spawn_backend(app: AppHandle, state: &BackendProcess) -> Result<String, String> {
     stop_managed_child(state);
-    if !free_port(BACKEND_PORT) {
-        let msg = format!("Could not free port {BACKEND_PORT}");
+    if !free_port(BACKEND_PORT, &[BACKEND_NAME, BACKEND_TAG]) {
+        let msg = format!("Port {BACKEND_PORT} is in use by another program; backend not started");
         log_line(&app, &msg);
         return Err(msg);
     }
@@ -179,4 +188,37 @@ pub fn spawn_backend(app: AppHandle, state: &BackendProcess) -> Result<String, S
     });
 
     Ok(format!("Backend starting on port {BACKEND_PORT}"))
+}
+
+#[cfg(all(test, windows))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn free_port_reports_a_port_held_by_another_program_and_spares_it() {
+        // The holder is this test process: if free_port killed by port, the test would die.
+        let holder = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+        let port = holder.local_addr().unwrap().port();
+        assert!(!free_port(port, &["grandorgue-mcp-test-no-such.exe"]));
+    }
+
+    #[test]
+    fn free_port_stops_a_stale_backend() {
+        let image = "grandorgue-mcp-test-stale.exe";
+        let exe = std::env::temp_dir().join(image);
+        fs::copy(r"C:\Windows\System32\PING.EXE", &exe).unwrap();
+        let mut stale = Command::new(&exe)
+            .args(["-n", "60", "127.0.0.1"])
+            .stdout(Stdio::null())
+            .spawn()
+            .unwrap();
+        let port = TcpListener::bind(("127.0.0.1", 0)).unwrap().local_addr().unwrap().port();
+        let freed = free_port(port, &[image]);
+        let stopped = stale.try_wait().unwrap().is_some();
+        let _ = stale.kill();
+        let _ = stale.wait();
+        let _ = fs::remove_file(&exe);
+        assert!(freed);
+        assert!(stopped);
+    }
 }

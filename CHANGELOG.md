@@ -1,5 +1,12 @@
 # Changelog — grandorgue-mcp
 
+## [Unreleased]
+
+- Fix: the installed app did not start on a PC without the Visual C++ runtime ("VCRUNTIME140.dll was not found"). The runtime is now linked in (BUG-139).
+- Fix: closing the installed app left its server running, which held the port (BUG-136).
+- Fix: when another program holds port 11298, the app now says so instead of connecting to that program.
+- Fix: `gh` calls ignore inherited `GIT_DIR` and similar variables, which could point them at another repo (BUG-090).
+
 ## 0.4.2 - 2026-12-26
 
 - Fix: the Claude Desktop extension did not start (its launch path used a variable Claude Desktop does not expand). The bundle is now started in a clean environment before every release.
