@@ -13,7 +13,7 @@ ORGAN_GOLD = (201, 168, 76)
 BG_ZINC = (24, 24, 27)
 
 try:
-    from PIL import Image, ImageDraw, ImageFont
+    from PIL import Image, ImageDraw
 
     def create_pipe_icon(size: int) -> Image.Image:
         img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
@@ -21,14 +21,16 @@ try:
         cx, cy = size // 2, size // 2
         r = size * 0.42
         # outer circle
-        draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=BG_ZINC + (255,), outline=ORGAN_GOLD + (255,), width=max(2, size // 32))
+        draw.ellipse(
+            [cx - r, cy - r, cx + r, cy + r], fill=(*BG_ZINC, 255), outline=(*ORGAN_GOLD, 255), width=max(2, size // 32)
+        )
         # pipe body (rectangle)
         pw, ph = r * 0.3, r * 0.6
         px0, py0 = cx - pw / 2, cy - ph / 2
         px1, py1 = cx + pw / 2, cy + ph / 2
-        draw.rectangle([px0, py0, px1, py1], fill=ORGAN_GOLD + (255,))
+        draw.rectangle([px0, py0, px1, py1], fill=(*ORGAN_GOLD, 255))
         # pipe top (triangle)
-        draw.polygon([(cx - pw / 2, py0), (cx + pw / 2, py0), (cx, py0 - ph * 0.3)], fill=ORGAN_GOLD + (255,))
+        draw.polygon([(cx - pw / 2, py0), (cx + pw / 2, py0), (cx, py0 - ph * 0.3)], fill=(*ORGAN_GOLD, 255))
         return img
 
     ICONS_DIR.mkdir(parents=True, exist_ok=True)
@@ -41,7 +43,9 @@ try:
     # .ico (Windows) — 256px down to 32px
     ico_sizes = [256, 128, 64, 48, 32]
     ico_imgs = [create_pipe_icon(s) for s in ico_sizes]
-    ico_imgs[0].save(ICONS_DIR / "icon.ico", format="ICO", sizes=[(s, s) for s in ico_sizes], append_images=ico_imgs[1:])
+    ico_imgs[0].save(
+        ICONS_DIR / "icon.ico", format="ICO", sizes=[(s, s) for s in ico_sizes], append_images=ico_imgs[1:]
+    )
     print("  Created icon.ico")
 
     # .icns (macOS placeholder) — in practice you'd use iconutil on macOS
