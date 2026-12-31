@@ -1,6 +1,6 @@
 # Build Log
 
-## 2026-12-31 - v0.4.2 rebuilt again with the Player fix (local, not released, not installed)
+## 2026-12-31 - v0.4.2 rebuilt again with the Player fix (local, not released)
 
 Built from main at `89c6ef2`: `dist/GrandOrgue MCP_0.4.2_x64-setup-local-20261231-player.exe` (31.9 MB, sha256
 prefix `68512a563d83`). The released `dist/grandorgue-mcp-0.4.2-setup.exe` (`10519d2e7cf0`) was kept.
@@ -13,7 +13,12 @@ prefix `68512a563d83`). The released `dist/grandorgue-mcp-0.4.2-setup.exe` (`105
 
 Checked: frozen backend smoke (35 tools, HTTP and stdio) and its `/score` route with three real pieces, a
 damaged file and a missing one; the built page in a headless browser. All 197 readable files of the depot give a
-score that alphaTab loads with full bars; 11 are damaged. Not checked: the installed app, and the sound by ear.
+score that alphaTab loads with full bars; 11 are damaged. Installed on Goliath: the Player draws and plays
+`fugue2.mid`, shows the note for a damaged file, loads nothing from outside, and the app closes cleanly. Not
+checked: the sound by ear.
+
+Note: the installed app reads `%APPDATA%\GrandOrgue-mcp\midi_depot`, which is empty on Goliath. The check used
+`MIDI_DEPOT_DIR` to point it at the depot of the repo.
 
 ## 2026-12-31 - v0.4.2 rebuilt (local, not released)
 
