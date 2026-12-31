@@ -2,11 +2,7 @@
 
 ## [Unreleased]
 
-### Security
-
-- `/apps/ensure` refuses app ids that lead out of the repos folder (`..`, a drive or a network path), so it can no longer start scripts from elsewhere.
-
-
+- Security: `/apps/ensure` refuses app ids that lead out of the repos folder (`..`, a drive or a network path), so it can no longer start scripts from elsewhere.
 - Fix: the installed app did not start on a PC without the Visual C++ runtime ("VCRUNTIME140.dll was not found"). The runtime is now linked in (BUG-139).
 - Fix: closing the installed app left its server running, which held the port (BUG-136).
 - Fix: when another program holds port 11298, the app now says so instead of connecting to that program.
