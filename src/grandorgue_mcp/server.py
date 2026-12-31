@@ -37,6 +37,7 @@ from grandorgue_mcp.auto_load import load_last_organ, save_last_organ
 from grandorgue_mcp.bach_catalog import search_bach
 from grandorgue_mcp.go_process import go_process
 from grandorgue_mcp.midi_bridge import midi_bridge
+from grandorgue_mcp.midi_notation import midi_to_alphatex
 from grandorgue_mcp.models import AppSettings
 from grandorgue_mcp.organ_def import CONTROL_CHANNEL, Control
 from grandorgue_mcp.organ_manager import FREE_SAMPLE_SET_SOURCES, organ_manager
@@ -1441,6 +1442,18 @@ async def api_midi_depot_raw(name: str) -> Response:
         media_type="audio/midi",
         headers={"Content-Disposition": f'inline; filename="{path.name}"'},
     )
+
+
+@app.get("/api/midi-depot/{name}/score")
+def api_midi_depot_score(name: str) -> JSONResponse:
+    """The file as alphaTex for the Player page. Not async: converting a long piece takes a moment."""
+    path = _depot_path(name)
+    if path is None or not path.exists():
+        return JSONResponse(status_code=404, content={"success": False, "message": f"File not found: {name}"})
+    try:
+        return JSONResponse(content={"success": True, "tex": midi_to_alphatex(path.read_bytes())})
+    except ValueError as exc:
+        return JSONResponse(status_code=422, content={"success": False, "message": str(exc)})
 
 
 @app.post("/api/midi-depot/batch/bach")

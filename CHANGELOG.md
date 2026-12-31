@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- Fix: the Player page shows sheet music and plays it. It could not read any MIDI file, and its music font and player were missing from the build. The app now turns the file into notation itself (rhythm rounded to 32nds or triplets) and no longer loads sounds from the internet.
 - Security: `/apps/ensure` refuses app ids that lead out of the repos folder (`..`, a drive or a network path), so it can no longer start scripts from elsewhere.
 - Fix: the installed app did not start on a PC without the Visual C++ runtime ("VCRUNTIME140.dll was not found"). The runtime is now linked in (BUG-139).
 - Fix: closing the installed app left its server running, which held the port (BUG-136).

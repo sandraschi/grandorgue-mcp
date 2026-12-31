@@ -1,4 +1,6 @@
-import { AlphaTabApi, PlayerOutputMode } from "@coderline/alphatab";
+import { AlphaTabApi, NotationElement, PlayerOutputMode } from "@coderline/alphatab";
+import bravuraUrl from "@coderline/alphatab/font/Bravura.woff2?url";
+import soundFontUrl from "@coderline/alphatab/soundfont/sonivox.sf3?url";
 import {
   Church,
   FileDown,
@@ -18,6 +20,8 @@ interface MidiFileEntry {
   size_bytes: number;
   modified: number;
 }
+
+const NO_PREVIEW = "No notation for this file. It may be damaged or contain no notes.";
 
 export default function MidiPlayer() {
   const [files, setFiles] = useState<MidiFileEntry[]>([]);
@@ -58,7 +62,13 @@ export default function MidiPlayer() {
         };
 
     const at = new AlphaTabApi(viewportRef.current, {
-      core: { scriptFile: null, tex: true },
+      // Font and sounds ship with the app; nothing is loaded from the internet.
+      core: {
+        scriptFile: null,
+        smuflFontSources: new Map([["woff2", bravuraUrl]]),
+      },
+      // Every note has the same loudness here, so a forte sign under each staff says nothing.
+      notation: { elements: new Map([[NotationElement.EffectDynamics, false]]) },
       display: {
         layoutMode: "page",
         staveProfile: "Score",
@@ -67,22 +77,14 @@ export default function MidiPlayer() {
       },
       player: {
         enablePlayer: true,
-        soundFont:
-          "https://cdn.jsdelivr.net/npm/@coderline/alphatab@latest/dist/soundfont/sonivox.sf2",
+        soundFont: soundFontUrl,
         outputMode: PlayerOutputMode.WebAudioScriptProcessor,
       },
     });
 
-    at.scoreLoaded.on((score) => {
-      if (score.title) setCurrent(score.title);
-      setPlaying(true);
-    });
-
     at.error.on(() => {
       setPlaying(false);
-      setPreviewError(
-        "No notation preview for this file: the score viewer cannot import MIDI files. Use Play in GO to hear it through the organ.",
-      );
+      setPreviewError(NO_PREVIEW);
     });
 
     at.playerStateChanged.on((e) => {
@@ -100,13 +102,14 @@ export default function MidiPlayer() {
   const loadFile = async (name: string) => {
     setLoading(true);
     setPreviewError(null);
+    setCurrent(name);
+    apiRef.current?.stop();
     try {
-      const r = await fetch(`/api/midi-depot/${encodeURIComponent(name)}/raw`);
-      const buf = await r.arrayBuffer();
-      apiRef.current?.load(new Uint8Array(buf));
-      setCurrent(name);
+      // alphaTab cannot read MIDI, so the backend sends the notation as alphaTex.
+      const r = await api.get(`/midi-depot/${encodeURIComponent(name)}/score`);
+      apiRef.current?.tex(r.tex, [-1]); // -1 = all voices
     } catch {
-      setCurrent(null);
+      setPreviewError(NO_PREVIEW);
     } finally {
       setLoading(false);
     }
@@ -250,7 +253,11 @@ export default function MidiPlayer() {
           </div>
         )}
         {/* alphaTab owns this node; React must never render children into it. */}
-        <div ref={viewportRef} data-testid="score-viewport" />
+        <div
+          ref={viewportRef}
+          data-testid="score-viewport"
+          className={previewError ? "hidden" : ""}
+        />
       </div>
     </div>
   );
