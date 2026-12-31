@@ -1,5 +1,21 @@
 # Build Log
 
+## 2026-12-31 - v0.4.2 rebuilt (local, not released)
+
+Built from main at `db49fd8`, in a clean clone, and installed on Goliath over 0.3.0. It still says
+0.4.2, but it is not the installer on GitHub (sha256 prefix here `cd4f25b3562d`, 33.4 MB).
+
+Checked: frozen backend 0.4.2 with 35 tools, HTTP and stdio; the installed app's backend listens on
+127.0.0.1:11298 from the installed folder and the pages open over DevTools. `POST /api/apps/ensure` with id `../x` is refused. Closing the window left no
+process after at most 0.9 s, 3 of 3. No `VCRUNTIME140.dll` in the shell. Not run: the CUA script,
+uninstall, a clean PC, playing an organ.
+
+Known fault, not fixed: the Player page cannot draw sheet music in the installed app. alphaTab does not find
+its music font, because the build does not include it ("Loading Failed, rendering cannot start").
+
+Note: an installer started from inside the Claude desktop app writes to that app's private copy of
+`%LOCALAPPDATA%`. Install from a normal terminal.
+
 ## 2026-12-26 - v0.4.2
 
 Result: built and smoke-tested. `dist/grandorgue-mcp-0.4.2-setup.exe` (31 MB, sha256 prefix
