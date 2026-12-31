@@ -1,5 +1,20 @@
 # Build Log
 
+## 2026-12-31 - v0.4.2 rebuilt again with the Player fix (local, not released, not installed)
+
+Built from main at `89c6ef2`: `dist/GrandOrgue MCP_0.4.2_x64-setup-local-20261231-player.exe` (31.9 MB, sha256
+prefix `68512a563d83`). The released `dist/grandorgue-mcp-0.4.2-setup.exe` (`10519d2e7cf0`) was kept.
+
+| Problem | Fix |
+|---------|-----|
+| The Player drew nothing: alphaTab cannot import MIDI. | `midi_notation.py` turns the file into alphaTex. |
+| Its music font was missing from the build, and the sounds came from a CDN. | Imported as assets. |
+| Its synthesizer never started: Vite did not bundle the worker, without an error. | Small plugin in `vite.config.ts`; it stops the build when alphaTab changes that line. |
+
+Checked: frozen backend smoke (35 tools, HTTP and stdio) and its `/score` route with three real pieces, a
+damaged file and a missing one; the built page in a headless browser. All 197 readable files of the depot give a
+score that alphaTab loads with full bars; 11 are damaged. Not checked: the installed app, and the sound by ear.
+
 ## 2026-12-31 - v0.4.2 rebuilt (local, not released)
 
 Built from main at `db49fd8`, in a clean clone, and installed on Goliath over 0.3.0. It still says
@@ -10,7 +25,7 @@ Checked: frozen backend 0.4.2 with 35 tools, HTTP and stdio; the installed app's
 process after at most 0.9 s, 3 of 3. No `VCRUNTIME140.dll` in the shell. Not run: the CUA script,
 uninstall, a clean PC, playing an organ.
 
-Known fault, not fixed: the Player page cannot draw sheet music in the installed app. alphaTab does not find
+Known fault (fixed in the build above): the Player page cannot draw sheet music in the installed app. alphaTab does not find
 its music font, because the build does not include it ("Loading Failed, rendering cannot start").
 
 Note: an installer started from inside the Claude desktop app writes to that app's private copy of
